@@ -528,11 +528,19 @@ export async function initRooms(B, health = {}) {
 
   // ------------------------------------------------------------------ boot decision
   paintIcons(document); setDoc('en');
-  if (!health.rooms) { show('solo'); return; }
+  const params = new URLSearchParams(location.search);
+  if (!health.rooms) {
+    $('#roomsBtn').hidden = true;
+    if (params.get('solo') === '1') { show('solo'); return; }
+    show('landing'); $('#resumeBtn').hidden = true;
+    const code = (params.get('room') || '').toUpperCase();
+    if (code) { $('#joinCode').value = code; landErr(t('e_rooms_off')); }
+    return;
+  }
   document.body.dataset.rooms = 'on'; $('#roomsBtn').onclick = () => { applyI18n(); show('landing'); renderResume(); };
   $('#roomsBtn').textContent = t('talk_two'); // no database (or it is down): room UI stays hidden, single-device mode untouched
-  if (new URLSearchParams(location.search).get('solo') === '1') { show('solo'); return; }
-  const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase(), saved = loadSession();
+  if (params.get('solo') === '1') { show('solo'); return; }
+  const code = (params.get('room') || '').toUpperCase(), saved = loadSession();
   if (code && !(saved && saved.code === code)) { show('landing'); await joinRoom(code); return; }
   if (saved) { resumeRoom(saved); return; }
   show('landing'); renderResume();

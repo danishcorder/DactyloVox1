@@ -34,12 +34,17 @@ async function waitFor(fn, what, ms = 8000) {
 }
 
 // ---------------------------------------------------------------- one browser window
-async function openPage(url) {
+async function openPage(url, { roomsAvailable = true } = {}) {
   const html = await (await fetch(BASE + '/index.html')).text();
   const dom = new JSDOM(html, { url: BASE + url, runScripts: 'outside-only', pretendToBeVisual: true });
   const w = dom.window, page = { dom, w, d: w.document, vibes: [], spoken: [], canvasCalls: { clearRect: 0 } };
   w.__DV_CONFIG__ = { pollMs: 120, slowMs: 250, liveMs: 40, slowAfterMs: 1e9 }; // fast polling for the test
-  w.fetch = (u, o = {}) => { const { signal, ...rest } = o; if (String(u).includes('/api/speak')) return Promise.resolve(new Response('no', { status: 503 })); return fetch(new URL(u, BASE), rest); };
+  w.fetch = (u, o = {}) => {
+    const { signal, ...rest } = o;
+    if (!roomsAvailable && String(u).endsWith('/api/health')) return Promise.resolve(new Response(JSON.stringify({ ok: true, rooms: false }), { status: 200 }));
+    if (String(u).includes('/api/speak')) return Promise.resolve(new Response('no', { status: 503 }));
+    return fetch(new URL(u, BASE), rest);
+  };
   if (!w.AbortSignal.timeout) w.AbortSignal.timeout = ms => { const c = new w.AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   Object.defineProperty(w.navigator, 'vibrate', { value: p => { page.vibes.push(p); return true; } });
   w.SpeechSynthesisUtterance = function (t) { this.text = t; };
@@ -173,6 +178,11 @@ try {
   const gone = await fetch(`${BASE}/api/rooms/${code}/join`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); assert.equal(gone.status, 404);
 
   console.log('Demo fix (single device)');
+  const N = await openPage('/', { roomsAvailable: false });
+  assert.equal(N.mode(), 'landing'); assert.ok(N.visible('#landing'), 'room-less deployment still opens the role-selection page');
+  assert.ok(N.$('#roomsBtn').hidden, 'hide the unavailable rooms shortcut');
+  N.click('#soloBtn'); assert.equal(N.mode(), 'solo'); log('role-selection page is preserved when rooms are unavailable');
+
   const D = await openPage('/?solo=1'); assert.equal(D.mode(), 'solo');
   assert.ok(D.visible('#tab-guide') && D.$('#guideTab').getAttribute('aria-selected') === 'true', 'first visit opens the guide');
   D.click('#assistantFab'); assert.ok(D.visible('#tab-coach') && D.d.activeElement === D.$('#msg'), 'assistant button opens and focuses the coach');
