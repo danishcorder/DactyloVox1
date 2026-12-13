@@ -3,7 +3,7 @@ import {initRooms} from "./room-ui.js";
 const MP="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS='dactylovox.mine.v1',GUIDE_SEEN='dactylovox.guide.seen.v1',HOLD=12,REC_N=30;
-const st={tab:'guide',seed:[],user:[],AR:4/3,hl:null,demo:null,words:[],heard:'',busy:false,idle:null,
+const st={tab:'guide',seed:[],user:[],AR:4/3,hl:null,delegate:null,cpuFactory:null,switching:false,demo:null,words:[],heard:'',busy:false,idle:null,
   cur:null,hold:0,lastEmit:null,gone:0,rec:{n:0,buf:[],label:'',cd:0},listening:false,hist:[],
   prac:{target:null,score:0,streak:0,best:0},tpl:{}};
 const all=()=>st.seed.concat(st.user), lang=()=>$('#lang').value;
@@ -159,12 +159,34 @@ function onPred(r){
 
 // ---------- camera loop ----------
 let lastT=-1,fc=0,msAcc=0;
+const errorMessage=e=>e instanceof Error?e.message:String(e);
+function handleDetectionError(e){
+  console.error('Hand detection failed',e);
+  if(st.delegate==='GPU'&&st.cpuFactory&&!st.switching){
+    const gpu=st.hl;st.hl=null;st.delegate='switching';st.switching=true;
+    $('#status').textContent='GPU hand tracking failed. Switching to CPU…';
+    try{gpu?.close()}catch(closeError){console.warn('Could not release GPU hand tracker',closeError)}
+    st.cpuFactory().then(detector=>{
+      st.hl=detector;st.delegate='CPU';st.switching=false;
+      $('#status').textContent='Live on CPU. Show a sign and hold it steady.';
+    }).catch(cpuError=>{
+      st.switching=false;st.delegate=null;
+      console.error('CPU hand tracking fallback failed',cpuError);
+      $('#status').textContent='Hand tracking failed: '+errorMessage(cpuError)+'. Reload and try again.';
+    });
+    return;
+  }
+  st.hl=null;st.delegate=null;
+  $('#status').textContent='Hand tracking failed: '+errorMessage(e)+'. Reload and try again.';
+}
 function frame(){
   requestAnimationFrame(frame);
   if(!st.hl||v.readyState<2||v.currentTime===lastT)return;lastT=v.currentTime;
   if(cv.width!==v.videoWidth){cv.width=v.videoWidth;cv.height=v.videoHeight;st.AR=v.videoWidth/v.videoHeight}
   ctx.clearRect(0,0,cv.width,cv.height);
-  const t0=performance.now(),res=st.hl.detectForVideo(v,t0);msAcc+=performance.now()-t0;
+  const t0=performance.now();let res;
+  try{res=st.hl.detectForVideo(v,t0)}catch(e){handleDetectionError(e);return}
+  msAcc+=performance.now()-t0;
   if(++fc===20){$('#fps').textContent=`${(msAcc/20).toFixed(0)} ms/frame on-device`;fc=0;msAcc=0}
   const p=res.landmarks?.[0];
   if(!p){if(++st.gone>15){st.lastEmit=null;st.cur=null;st.hold=0}badge('–','no hand',0);hooks.frame?.(null,st.AR);return}
@@ -178,15 +200,17 @@ function frame(){
 }
 $('#start').onclick=async()=>{
   stopDemo(false);$('#start').disabled=true;$('#status').textContent='Loading hand model…';
+  st.hl=null;st.delegate=null;st.switching=false;
   try{
     v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});await v.play();
     const {HandLandmarker,FilesetResolver}=await import(MP+"/+esm");
     const fs=await FilesetResolver.forVisionTasks(MP+"/wasm");
     const base={modelAssetPath:"https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"};
-    try{st.hl=await HandLandmarker.createFromOptions(fs,{baseOptions:{...base,delegate:'GPU'},runningMode:'VIDEO',numHands:1})}
-    catch(e){st.hl=await HandLandmarker.createFromOptions(fs,{baseOptions:base,runningMode:'VIDEO',numHands:1})}
+    st.cpuFactory=()=>HandLandmarker.createFromOptions(fs,{baseOptions:base,runningMode:'VIDEO',numHands:1});
+    try{st.hl=await HandLandmarker.createFromOptions(fs,{baseOptions:{...base,delegate:'GPU'},runningMode:'VIDEO',numHands:1});st.delegate='GPU'}
+    catch(e){console.warn('GPU hand tracker unavailable; using CPU',e);st.hl=await st.cpuFactory();st.delegate='CPU'}
     $('#overlay').hidden=true;$('#status').textContent='Live. Show a sign and hold it steady.';frame();
-  }catch(e){$('#overlay').hidden=false;$('#status').textContent='Could not start the camera: '+e.message+'. Use the demo or tap vocabulary cards.';$('#start').disabled=false}
+  }catch(e){st.hl=null;st.delegate=null;st.cpuFactory=null;$('#overlay').hidden=false;$('#status').textContent='Could not start the camera: '+errorMessage(e)+'. Use the demo or tap vocabulary cards.';$('#start').disabled=false}
 };
 
 // ---------- simulated demo (no camera) ----------
