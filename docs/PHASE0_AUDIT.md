@@ -169,3 +169,23 @@ Hide Groq coach until validated; strict import validation; stream-limit transcri
 
 ## 5. What I did not do
 Did not run the camera path, a real Postgres, the live site, Lighthouse or any device test. Did not read `tests/test_rooms.py` or the full smoke script line by line; I ran them. Did not research competitors or PSL terms yet (Phases 1 and 2). Nothing is pushed.
+
+---
+
+## 6. Status after P0 work (branch `p0-fixes`)
+
+Decisions received 2026-12-20: repo confirmed; Groq may process patient text; **browser voices only**; everything else delegated to the product owner (Claude). Delegated choices made: all-rights-reserved licence for now (easy to change), feedback link hidden until a real `FEEDBACK_URL` exists, critical words bypass the LLM, solo auto-speak off by default.
+
+| Item | Status | Notes |
+|---|---|---|
+| P0-1 Privacy truth | **Done** | `public/privacy.html`, README, in-app line; a test fails if the page and the code drift. Urdu text needs native review. No privacy contact yet (page says so). |
+| P0-2 edge-tts | **Done (removed)** | No `/api/speak`, no Microsoft. Browser voice only; notice if the device lacks a voice for the language. Some browser voices are online (disclosed). |
+| P0-3 Safety wording + SOS limits | **Done** | Landing, welcome, menu, solo footer; SOS card states it only rings if the other phone is open; persistent banner if the peer is offline. |
+| P0-4 Starter signs | **Done** | Labelled "not PSL, not validated with Deaf signers"; Learn tab renamed Practice. |
+| P0-5 Confirm before speaking | **Done** | Auto-speak off by default; pain/help/doctor/nurse/medicine/emergency/sos/toilet/breathe never reach the model. |
+| P0-6 Smoke test + CI | **Done, CI unverified on GitHub** | The failing test caught a real bug (demo from the Guide tab did nothing); fixed in the app. Local run: 48 passed, 0 skipped. The workflow file is syntax-checked but has not run on GitHub yet. Also fixed: `requirements-dev.txt` lacked numpy. |
+| P0-7 Feedback address | **Done** | Link hidden until `FEEDBACK_URL` is set. **There is still no feedback or consent channel**; that is now P1. |
+| P0-8 LICENSE + notices | **Done** | Review the MediaPipe model licence line before any self-hosting. |
+| P0-9 Missing pages | Resolved by decision | Repo confirmed. `privacy.html` now exists; status page, manifest and service worker remain P1. |
+
+**Still open and not solvable in code:** enable Zero Data Retention in the Groq console (it is an account setting); Urdu strings need a native speaker; real-camera accuracy, Deaf-signer validation and the consent process (P1-9).
