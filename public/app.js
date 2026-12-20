@@ -67,7 +67,7 @@ async function send(){
   st.busy=false;$('#send').disabled=false;
 }
 function speaking(on){document.body.classList.toggle('speaking',on)}
-// Browser voice only (speechSynthesis): the text never leaves the device for speech output.
+// Browser voice only (speechSynthesis). We run no voice service. Some browsers offer online voices run by the browser vendor (see privacy.html).
 function speak(text,L=lang()){
   if(!text)return;
   if(!('speechSynthesis' in window)){toast(L==='ur'?'اس ڈیوائس پر آواز دستیاب نہیں۔ تحریر دیکھیں۔':'No voice on this device. Read the text instead.');return}
