@@ -71,7 +71,7 @@ function speaking(on){document.body.classList.toggle('speaking',on)}
 function speak(text,L=lang()){
   if(!text)return;
   if(!('speechSynthesis' in window)){toast(L==='ur'?'اس ڈیوائس پر آواز دستیاب نہیں۔ تحریر دیکھیں۔':'No voice on this device. Read the text instead.');return}
-  const vs=speechSynthesis.getVoices();
+  let vs=[];try{vs=speechSynthesis.getVoices?.()||[]}catch(e){}
   if(vs.length&&!vs.some(x=>x.lang.toLowerCase().startsWith(L)))toast(L==='ur'?'اس ڈیوائس پر اردو آواز نہیں ہے۔ تحریر دیکھیں۔':'No voice for this language on this device. Read the text instead.');
   const u=new SpeechSynthesisUtterance(text);u.lang=L==='ur'?'ur-PK':'en-US';u.onstart=()=>speaking(true);u.onend=()=>speaking(false);u.onerror=()=>speaking(false);
   speechSynthesis.cancel();speechSynthesis.speak(u);

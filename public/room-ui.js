@@ -2,7 +2,7 @@
 // Rules of this file: received text is ONLY ever put on the page with textContent; icons come from icons.mjs
 // (fixed markup). Every innerHTML in the project that is not an icon must carry a /*static*/ review mark.
 import { RoomClient, loadSession, saveSession, clearSession } from './roomclient.mjs';
-import { makeT, LANG_DIR, FEEDBACK_FALLBACK } from './strings.mjs';
+import { makeT, LANG_DIR } from './strings.mjs';
 import { setIcon, paintIcons } from './icons.mjs';
 import { handHint, lightHint, meanLuma } from './hints.mjs';
 
@@ -348,6 +348,7 @@ export async function initRooms(B, health = {}) {
   $('#sSosBtn').onclick = () => {
     if (S.sos && S.sos.state === 'sent') { flash(); return; }
     const m = S.client.send('sos', t('sos_text'), S.lang); S.sos = { state: 'sent', cid: m.client_id }; renderSos(); flash(); vib(VIB.sos); // the persistent SOS card below is the banner
+    if (!S.peerOnline) signerAlert('lost', t('sos_nopeer'), 'alert', true); // nobody is there to hear it: say so, never imply help is coming
   };
   function sosAcked() { S.sos = { state: 'ack' }; renderSos(); signerAlert('ack', t('al_help'), 'heart', true); }
   function renderSos() {
@@ -420,7 +421,7 @@ export async function initRooms(B, health = {}) {
   $$('.seg button[data-l]').forEach(b => { b.onclick = () => setLang(b.dataset.l); });
   function openMenu() {
     $('#mCap').value = prefs.cap(); $('#mSize').value = prefs.size(); $('#mSpeak').checked = S.speakOn; $('#mPlain').checked = S.plain;
-    const f = $('#mFeedback'); f.href = health.feedback_url || FEEDBACK_FALLBACK; openSheet('shMenu');
+    const f = $('#mFeedback'); f.hidden = !health.feedback_url; if (health.feedback_url) f.href = health.feedback_url; openSheet('shMenu');
   }
   ['#sMenuBtn', '#hMenuBtn'].forEach(s => { $(s).onclick = openMenu; });
   // teach a new sign from the signer screen (reuses the existing 30-sample few-shot recorder)

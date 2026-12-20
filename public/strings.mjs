@@ -6,7 +6,6 @@
 // Placeholders look like {code}. Add a new language by adding a block to STR (and a LANG_DIR entry).
 export const LANGS = ['en', 'ur'];
 export const LANG_DIR = { en: 'ltr', ur: 'rtl' };
-export const FEEDBACK_FALLBACK = 'mailto:feedback@dactylovox.example?subject=DactyloVox%20feedback%20from%20a%20Deaf%20user';
 
 export const STR = {
   en: {
@@ -15,7 +14,9 @@ export const STR = {
     role_hearing_big: 'I hear and speak', role_hearing_sub: 'Speak or type to them',
     have_code: 'Have a code?', join: 'Join', use_alone: 'Use alone on this device',
     resume_btn: 'Go back to your conversation ({code})',
-    privacy: 'Only text is shared and it is deleted after 12 hours.',
+    privacy: 'Messages are text only. Our hosting, database and AI providers process them. They become unreadable after 12 hours.', privacy_link: 'Privacy details',
+    safety: 'Not a medical device. Not an interpreter. In an emergency, call your local emergency number.',
+    sos_nopeer: 'The other person is not online. Call your local emergency number.',
     welcome_joining: 'You are joining a conversation', welcome_start: 'Start',
     welcome_role_signer: 'You use signs', welcome_role_hearing: 'You hear and speak',
     welcome_text_signer: 'Show signs to the camera. Read their words on your screen.',
@@ -46,7 +47,7 @@ export const STR = {
     // alerts
     al_msg: 'New message', al_lost: 'No connection. Trying again.', al_back: 'Connected again', al_peer: 'The other person is here',
     al_help: 'Help is coming',
-    sos_text: 'I cannot speak. I need help.', sos_sent_title: 'Alert sent', sos_sent_sub: 'Waiting for help.',
+    sos_text: 'I cannot speak. I need help.', sos_sent_title: 'Alert sent to the other phone', sos_sent_sub: 'It only rings if that phone is open. Call your emergency number.',
     sos_ack_title: 'Help is coming', sos_ack_sub: 'The other person is helping you.',
     sos_title: 'EMERGENCY', sos_incoming: 'This person needs help. They cannot speak.', im_helping: 'I am helping', helping_text: 'I am helping you.',
     // hearing
@@ -59,7 +60,7 @@ export const STR = {
     share_title: 'Invite the other person', code_label: 'Code:', link_label: 'Invite link', copy_link: 'Copy link', share: 'Share',
     waiting_peer: 'Waiting for the other person to scan or open the link.', continue: 'Continue',
     language: 'Language', plain_mode: 'Simple words', caption_size: 'Caption size', speak_incoming: 'Speak incoming messages',
-    text_size: 'Text size', invite: 'Invite', show_tour: 'Show tour', feedback: 'Feedback from Deaf users',
+    text_size: 'Text size', invite: 'Invite', show_tour: 'Show tour', feedback: 'Send feedback',
     delete_now: 'Delete this conversation now', leave: 'Leave', confirm_delete: 'Delete this conversation now for both people?',
     confirm_leave: 'Leave this conversation?', delete_yes: 'Delete', leave_yes: 'Leave',
     // tour
@@ -79,7 +80,9 @@ export const STR = {
     role_hearing_big: 'میں سنتا اور بولتا ہوں', role_hearing_sub: 'بول کر یا لکھ کر بات کریں',
     have_code: 'کوڈ ہے؟', join: 'شامل ہوں', use_alone: 'اس فون پر اکیلے استعمال کریں',
     resume_btn: 'اپنی بات چیت پر واپس جائیں ({code})',
-    privacy: 'صرف تحریر شیئر ہوتی ہے اور 12 گھنٹے بعد مٹ جاتی ہے۔',
+    privacy: 'پیغامات صرف تحریر ہیں۔ ہمارے ہوسٹنگ، ڈیٹابیس اور اے آئی فراہم کنندگان انہیں پروسیس کرتے ہیں۔ 12 گھنٹے بعد یہ پڑھے نہیں جا سکتے۔', privacy_link: 'پرائیویسی کی تفصیل',
+    safety: 'یہ طبی آلہ نہیں ہے اور مترجم کا متبادل بھی نہیں۔ ہنگامی صورت میں اپنے مقامی ایمرجنسی نمبر پر کال کریں۔',
+    sos_nopeer: 'دوسرا شخص آن لائن نہیں ہے۔ اپنے مقامی ایمرجنسی نمبر پر کال کریں۔',
     welcome_joining: 'آپ بات چیت میں شامل ہو رہے ہیں', welcome_start: 'شروع کریں',
     welcome_role_signer: 'آپ اشاروں سے بات کرتے ہیں', welcome_role_hearing: 'آپ سنتے اور بولتے ہیں',
     welcome_text_signer: 'کیمرے کو اشارے دکھائیں۔ ان کے الفاظ اسکرین پر پڑھیں۔',
@@ -105,7 +108,7 @@ export const STR = {
     q_slower_t: 'براہ کرم آہستہ بولیں۔', q_write_t: 'براہ کرم لکھ دیں۔', q_deaf_t: 'میں بہرا ہوں۔ براہ کرم لکھیں۔',
     al_msg: 'نیا پیغام', al_lost: 'رابطہ نہیں ہے۔ دوبارہ کوشش ہو رہی ہے۔', al_back: 'دوبارہ جڑ گیا', al_peer: 'دوسرا شخص آ گیا ہے',
     al_help: 'مدد آ رہی ہے',
-    sos_text: 'میں بول نہیں سکتا۔ مجھے مدد چاہیے۔', sos_sent_title: 'الرٹ بھیج دیا', sos_sent_sub: 'مدد کا انتظار ہے۔',
+    sos_text: 'میں بول نہیں سکتا۔ مجھے مدد چاہیے۔', sos_sent_title: 'دوسرے فون پر الرٹ بھیج دیا', sos_sent_sub: 'یہ صرف تب بجتا ہے جب وہ فون کھلا ہو۔ ایمرجنسی نمبر پر کال کریں۔',
     sos_ack_title: 'مدد آ رہی ہے', sos_ack_sub: 'دوسرا شخص آپ کی مدد کر رہا ہے۔',
     sos_title: 'ایمرجنسی', sos_incoming: 'اس شخص کو مدد چاہیے۔ یہ بول نہیں سکتے۔', im_helping: 'میں مدد کر رہا ہوں', helping_text: 'میں آپ کی مدد کر رہا ہوں۔',
     coach_title: 'بہرے شخص سے بات کیسے کریں',
@@ -116,7 +119,7 @@ export const STR = {
     share_title: 'دوسرے شخص کو بلائیں', code_label: 'کوڈ:', link_label: 'دعوتی لنک', copy_link: 'لنک کاپی کریں', share: 'شیئر کریں',
     waiting_peer: 'دوسرے شخص کے اسکین یا لنک کھولنے کا انتظار ہے۔', continue: 'جاری رکھیں',
     language: 'زبان', plain_mode: 'آسان الفاظ', caption_size: 'تحریر کا سائز', speak_incoming: 'آنے والے پیغام بول کر سنائیں',
-    text_size: 'تحریر کا سائز', invite: 'دعوت', show_tour: 'سیر دکھائیں', feedback: 'بہرے صارفین کی رائے',
+    text_size: 'تحریر کا سائز', invite: 'دعوت', show_tour: 'سیر دکھائیں', feedback: 'رائے بھیجیں',
     delete_now: 'یہ بات چیت ابھی مٹائیں', leave: 'باہر نکلیں', confirm_delete: 'یہ بات چیت دونوں کے لیے ابھی مٹا دیں؟',
     confirm_leave: 'بات چیت چھوڑیں؟', delete_yes: 'مٹائیں', leave_yes: 'باہر نکلیں',
     tour_step: 'مرحلہ {n} از 3', tour_next: 'آگے', tour_done: 'شروع کریں',
@@ -142,9 +145,9 @@ export const PLAIN = {
     preview_title: 'Is this OK?', wrong_fix: 'Wrong?', q_repeat: 'Again', q_slower: 'Slow', q_write: 'Write',
     q_repeat_t: 'Say it again, please.', q_slower_t: 'Slow, please.', q_write_t: 'Write it, please.',
     q_deaf_t: 'I am Deaf. Write, please.', sos_ack_title: 'Help is coming', sos_ack_sub: 'Someone is helping you.',
-    sos_sent_sub: 'Wait for help.', rc_seen: 'Seen', rc_failed: 'Not sent. Tap to try again.',
+    sos_sent_sub: 'Rings only if that phone is open. Call emergency.', rc_seen: 'Seen', rc_failed: 'Not sent. Tap to try again.',
     tour_signer_2: 'Check. Then send.', tour_signer_3: 'Read here.',
-    al_lost: 'No internet. Trying again.', delete_now: 'Delete all now', privacy: 'Only text is shared. It is deleted after 12 hours.',
+    al_lost: 'No internet. Trying again.', delete_now: 'Delete all now', privacy: 'Text only. Hosting, database and AI providers process it. Unreadable after 12 hours.',
   },
   ur: {
     land_title: 'آپ کون ہیں؟', role_signer_sub: 'میں سن نہیں سکتا', role_hearing_sub: 'میں سن سکتا ہوں',

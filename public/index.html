@@ -44,6 +44,7 @@
   <p id="status" role="status">Click Start camera and allow access, or try the demo.</p>
   <div class="card">
     <h2>Vocabulary <small>tap a card to say it · works without a camera</small></h2>
+    <p class="hint starter">Built-in cards are <b>starter hand shapes made for testing</b>. They are not Pakistan Sign Language and have not been checked with Deaf signers. Teach your own signs in <em>Teach</em>.</p>
     <div id="vocab" class="grid"></div>
   </div>
 </section>
@@ -53,7 +54,7 @@
     <button role="tab" id="callTab" aria-controls="tab-converse" aria-selected="false" data-tab="converse">Call</button>
     <button role="tab" id="guideTab" aria-controls="tab-guide" aria-selected="true" data-tab="guide" class="on">Guide</button>
     <button role="tab" id="teachTab" aria-controls="tab-teach" aria-selected="false" data-tab="teach">Teach</button>
-    <button role="tab" id="learnTab" aria-controls="tab-practice" aria-selected="false" data-tab="practice">Learn</button>
+    <button role="tab" id="learnTab" aria-controls="tab-practice" aria-selected="false" data-tab="practice">Practice</button>
     <button role="tab" id="coachTab" aria-controls="tab-coach" aria-selected="false" data-tab="coach">AI Coach</button>
   </nav>
 
@@ -64,7 +65,7 @@
       <ol class="guide-steps">
         <li><b>Try it safely.</b> Choose <em>Try demo</em> on the camera panel to see how signs become words. No camera is needed.</li>
         <li><b>Start a call.</b> Open <em>Call</em>, allow camera access, then sign or tap a vocabulary card. Press <em>Speak</em> to say your message aloud.</li>
-        <li><b>Make it yours.</b> Open <em>Teach</em> to add a sign, or <em>Learn</em> to practise the signs you know.</li>
+        <li><b>Make it yours.</b> Open <em>Teach</em> to add a sign, or <em>Practice</em> to check your hand shapes.</li>
         <li><b>Get help anytime.</b> Tap the round <em>AI</em> button for tips about signs, practice, and accessibility.</li>
       </ol>
       <div class="row">
@@ -97,13 +98,13 @@
   </div>
 
   <div class="pane" id="tab-practice" role="tabpanel" aria-labelledby="learnTab" hidden>
-    <div class="card"><h2>Learn signs</h2>
+    <div class="card"><h2>Practice hand shapes</h2>
       <div class="practice"><canvas id="pc" width="260" height="260"></canvas>
         <div><div class="mut">Make this sign</div><div id="pTarget" class="target">–</div>
           <div class="bar"><i id="pBar"></i></div>
           <div class="stats"><span>Score <b id="pScore">0</b></span><span>Streak <b id="pStreak">0</b></span><span>Best <b id="pBest">0</b></span></div>
           <button id="pSkip" class="sec">Skip</button></div></div>
-      <p class="hint">Copy the glowing hand and hold it steady. Great for learning signs, or for checking that your own signs are distinct.</p></div>
+      <p class="hint">Copy the glowing hand and hold it steady. The built-in shapes are test examples, <b>not Pakistan Sign Language</b>, so this is for checking that your own signs are distinct, not for learning a sign language.</p></div>
   </div>
 
   <div class="pane" id="tab-teach" role="tabpanel" aria-labelledby="teachTab" hidden>
@@ -127,7 +128,7 @@
 </main>
 
 <button id="assistantFab" type="button" aria-label="Open AI assistant" title="Open AI assistant">AI</button>
-<footer>Built for inclusion · Vision runs in your browser (MediaPipe) · Language by Groq · Not a medical device. Always keep a human fallback for emergencies.</footer>
+<footer>Built for inclusion · Vision runs in your browser (MediaPipe) · Language by Groq · Not a medical device and not an interpreter. In an emergency call your local emergency number. <a href="/privacy.html">Privacy</a></footer>
 </div><!-- /#solo -->
 <button id="sos" aria-label="Emergency: say I need help">SOS</button>
 <div id="sosView" hidden role="alert"><div><h1>I CANNOT SPEAK.<br>I NEED HELP.</h1><p>Please call for assistance.</p><small>tap to close</small></div></div>
@@ -154,7 +155,8 @@
       <div class="seg" role="group" aria-label="Language"><button type="button" id="uiEn" data-l="en">English</button><button type="button" id="uiUr" data-l="ur" lang="ur">اردو</button></div>
       <button type="button" id="soloBtn" class="linkbtn" data-i18n="use_alone"></button>
     </div>
-    <p class="privacy" data-i18n="privacy"></p>
+    <p class="safety" role="note" data-i18n="safety"></p>
+    <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
   </div>
 </div>
 
@@ -165,7 +167,8 @@
     <div id="wRole" class="rolebadge"><span class="pict" id="wIcon"></span><b id="wName"></b></div>
     <p id="wText" class="lead2"></p>
     <button type="button" id="wStart" class="primary big" data-i18n="welcome_start"></button>
-    <p class="privacy" data-i18n="privacy"></p>
+    <p class="safety" role="note" data-i18n="safety"></p>
+    <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
   </div>
 </div>
 
@@ -274,7 +277,7 @@
     <label for="shareLink" class="sr" data-i18n="link_label"></label><input id="shareLink" type="text" readonly dir="ltr">
     <div class="row center"><button type="button" id="shCopy" class="alt"><span data-icon="copy"></span><span data-i18n="copy_link"></span></button><button type="button" id="shShareBtn" class="alt"><span data-icon="share"></span><span data-i18n="share"></span></button></div>
     <p id="shWait" class="mut" data-i18n="waiting_peer"></p>
-    <p class="privacy" data-i18n="privacy"></p>
+    <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
     <button type="button" id="shDone" class="primary big" data-i18n="continue"></button>
   </div></div>
 
@@ -286,8 +289,9 @@
     <div class="mrow only-signer"><label for="mLabel" data-i18n="teach_sign"></label><input id="mLabel" type="text" maxlength="40"><button type="button" id="mTeach" class="alt" data-i18n="teach_go"></button></div>
     <div class="mrow only-hearing"><label for="mSpeak" data-i18n="speak_incoming"></label><input type="checkbox" id="mSpeak"></div>
     <div class="mrow only-hearing"><label for="mSize" data-i18n="text_size"></label><input type="range" id="mSize" min="18" max="44" step="2"></div>
-    <div class="row"><button type="button" id="mInvite" class="alt"><span data-icon="qr"></span><span data-i18n="invite"></span></button><button type="button" id="mTour" class="alt"><span data-icon="help"></span><span data-i18n="show_tour"></span></button><a id="mFeedback" class="alt linkbtn" href="#" target="_blank" rel="noopener"><span data-icon="chat"></span><span data-i18n="feedback"></span></a></div>
-    <p class="privacy" data-i18n="privacy"></p>
+    <div class="row"><button type="button" id="mInvite" class="alt"><span data-icon="qr"></span><span data-i18n="invite"></span></button><button type="button" id="mTour" class="alt"><span data-icon="help"></span><span data-i18n="show_tour"></span></button><a id="mFeedback" class="alt linkbtn" href="#" target="_blank" rel="noopener" hidden><span data-icon="chat"></span><span data-i18n="feedback"></span></a></div>
+    <p class="safety" role="note" data-i18n="safety"></p>
+    <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
     <div class="row"><button type="button" id="mDelete" class="danger"><span data-icon="trash"></span><span data-i18n="delete_now"></span></button><button type="button" id="mLeave" class="alt"><span data-icon="out"></span><span data-i18n="leave"></span></button><button type="button" class="alt" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
   </div></div>
 

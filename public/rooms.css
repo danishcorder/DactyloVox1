@@ -253,3 +253,7 @@ body[data-rooms=on] .roomsbtn{display:inline-flex}
 .livecap{padding:6px 12px}.livecap p{font-size:max(24px,var(--cap))}
 @media(max-height:520px) and (orientation:landscape){#sStageSlot .stage{height:min(44dvh,44vw)}#signer .camcol{padding-top:4px}}
 #overlay:not([hidden])~#badge{display:none}
+
+.safety{color:var(--ink);font-size:.95rem;margin:0;text-align:center;border:2px solid var(--warn);border-radius:12px;padding:8px 12px}
+.starter{border-left:3px solid var(--warn);padding-left:10px}
+.privacy a{color:var(--sig)}
