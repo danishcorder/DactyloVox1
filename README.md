@@ -15,10 +15,10 @@ A Deaf (signing) person and a hearing person talk through **their own phones**, 
 - **Groq-fast AI sentence builder:** `Water, Please` becomes "Could I have some water, please?", and it replies in context to what the other person just said.
 - **Two-way conversation:** live captions (browser speech recognition, with Groq Whisper fallback), plus 3 AI-suggested one-tap replies.
 - **First-use guide:** new single-device users land on a step-by-step guide, with Call, Teach, Learn and AI Coach tabs plus a persistent AI shortcut.
-- **Urdu + English** speech and text, neural voices with automatic browser-voice fallback.
+- **Urdu + English** speech and text, spoken with the browser's own voices (availability of an Urdu voice depends on the device).
 - **SOS button:** one tap speaks an emergency message and flashes the screen.
 - **Practice mode:** gamified sign trainer (score, streak). **AI Coach:** what to teach first, practice plans.
-- **Private by design:** hand tracking (MediaPipe) runs on-device. No video is ever uploaded; only short text goes to the API.
+- **Private by design:** hand tracking (MediaPipe) runs on-device. No video is ever uploaded. Short text goes to our API and, for sentence building, to Groq. See [privacy](public/privacy.html) for every processor.
 - **Never dies on stage:** no key, no internet to the LLM, or a renamed model, and it falls back to rules. A **demo mode** (no camera) and tap-to-say vocabulary cards work even if the camera or Wi-Fi misbehaves.
 
 ## Architecture
@@ -30,7 +30,7 @@ flowchart LR
   K --> H[hold-to-confirm 0.4 s]
   H --> W[words]
   W --> API[/api/polish - Groq/]
-  API --> TTS[neural or browser voice]
+  API --> TTS[browser voice]
   Mic[Their voice] --> SR[Web Speech or /api/transcribe - Groq Whisper] --> Cap[live captions]
   Cap --> Sug[/api/suggest - Groq/] --> TTS
 ```
@@ -45,7 +45,7 @@ flowchart LR
 
 CLI alternative: `npm i -g vercel && vercel --prod`, then `vercel env add GROQ_API_KEY`.
 
-Notes: Vercel serves `public/` from its CDN and runs `app.py` (FastAPI) as the API. `vercel.json` registers a daily cron (`/api/cron/cleanup`) that deletes expired rooms. Taught signs are stored client-side in the browser; only room text goes to Neon. The neural voice (edge-tts) is best-effort on serverless; the app falls back to the browser voice by itself. If your key was ever pasted in a chat or screenshot, rotate it.
+Notes: Vercel serves `public/` from its CDN and runs `app.py` (FastAPI) as the API. `vercel.json` registers a daily cron (`/api/cron/cleanup`) that deletes expired rooms. Taught signs are stored client-side in the browser; only room text goes to Neon. If your key was ever pasted in a chat or screenshot, rotate it.
 
 ## Environment variables
 | Variable | Needed for | Notes |
@@ -53,7 +53,7 @@ Notes: Vercel serves `public/` from its CDN and runs `app.py` (FastAPI) as the A
 | `GROQ_API_KEY` | AI sentences, smart replies, coach, Whisper fallback | app still works without it (rule-based fallbacks) |
 | `DATABASE_URL` | rooms (two phones) | **Neon pooled** connection string. Missing/unreachable: room UI hidden |
 | `CRON_SECRET` | daily cleanup cron | Vercel sends it as `Authorization: Bearer ...`; without it the endpoint is disabled |
-| `FEEDBACK_URL` | "Feedback from Deaf users" link | `mailto:` or `https:`; set a real address before launch |
+| `FEEDBACK_URL` | "Send feedback" link in the menu | `mailto:` or `https:`. The link is hidden until this is set |
 | `ROOMS_CREATE_PER_MIN` `ROOMS_POLL_PER_MIN` `ROOMS_MSG_PER_MIN` `ROOMS_LIVE_PER_MIN` | tuning | defaults 10 / 120 / 60 / 240 |
 | `DEV_MEMORY_ROOMS=1` | local testing without a database | in-memory, one process, ignored on Vercel |
 
@@ -102,9 +102,14 @@ Held-out **synthetic** accuracy is about 99%. This is not a real-camera number: 
 6. (20 s) Privacy (video never leaves the device), the Groq latency, roadmap.
 
 ## Privacy
-- **Only text is shared** (sentences, words, captions, replies). Video, audio and hand landmarks never leave the phone; hand tracking runs on-device. Speech recognition uses the browser's service (or Groq Whisper when the browser has none: audio is sent for transcription only and not stored by DactyloVox).
-- Rooms and every message in them are deleted **after 12 hours** (on each new room, plus a daily cron) or immediately with **Delete this conversation now**. Member tokens are stored only as SHA-256 hashes. The 6-character room code alone cannot post or read; every call needs the member token issued when joining.
-- No accounts, no analytics. Interim captions are kept in a single row per person that is overwritten, never in the message history.
+The full, user-facing statement is `public/privacy.html` (served at `/privacy.html`). Summary, checked against the code:
+- **Camera video and hand landmarks never leave the phone.** Hand tracking runs on-device. The MediaPipe library and model are downloaded from jsDelivr and Google Cloud Storage, which see the user's IP address.
+- **Text is processed by:** Vercel (hosting, logs), Neon (room text, hashed member tokens), and **Groq** (sentence building, reply suggestions, AI Coach; the other person's last message is sent as context). Words such as pain, help, doctor and nurse are never sent to the model.
+- **Audio** goes to the browser's own speech-recognition service when one exists (for example Google in Chrome), otherwise to Groq Whisper. DactyloVox does not store audio.
+- **Speech output** uses the browser's voices only; no voice service is called by us. Some browsers offer online voices run by the browser vendor.
+- Rooms expire **12 hours** after creation and are unreadable afterwards. Rows are physically deleted on the next room creation or by the daily cron (worst case about 36 hours), or at once with **Delete this conversation now**. Member tokens are stored only as SHA-256 hashes. The 6-character room code alone cannot post or read, but anyone with the code can take a free seat.
+- No accounts, no analytics. Interim captions are kept in one row per person that is overwritten, never in the message history.
+- Groq's own retention terms apply to what Groq receives (default no retention for inference, up to 30 days in abuse/reliability logs, Zero Data Retention available in the Groq console). **Recommended: enable Zero Data Retention in the Groq console for this project's key.**
 
 ## Honest limits and roadmap
 - **About 1 second latency** because Neon is polled, not pushed (1 s while a tab is visible, 3 s after 30 s of silence, paused when hidden). Live captions are throttled to about 2 updates per second.

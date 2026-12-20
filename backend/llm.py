@@ -6,9 +6,12 @@ import httpx
 GROQ = "https://api.groq.com/openai/v1"
 LANG = {"en": "English", "ur": "Urdu"}
 ADJ = {"good", "tired", "hungry", "thirsty", "happy", "sad", "fine", "ready", "sick", "cold", "hot"}
+# Words where a rewrite could change a medical or safety meaning: never sent through the LLM, spoken as signed.
+CRITICAL = {"pain", "help", "doctor", "nurse", "medicine", "emergency", "sos", "toilet", "breathe", "cannot breathe"}
 UR = {"hello": "السلام علیکم", "yes": "جی ہاں", "no": "نہیں", "good": "اچھا", "water": "پانی", "help": "مدد",
       "please": "براہ کرم", "thank you": "شکریہ", "i": "میں", "i love you": "مجھے آپ سے محبت ہے", "peace": "سلامتی",
-      "food": "کھانا", "doctor": "ڈاکٹر", "medicine": "دوا", "call me": "مجھے فون کریں"}
+      "food": "کھانا", "doctor": "ڈاکٹر", "medicine": "دوا", "call me": "مجھے فون کریں",
+      "pain": "درد", "nurse": "نرس", "emergency": "ایمرجنسی"}
 
 
 def fast_model(): return os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
@@ -71,6 +74,9 @@ def polish_fallback(words, lang="en"):
 
 def polish(words, lang="en", context=""):
     words = [w for w in words if w.strip()][:20]
+    if any(w.strip().lower() in CRITICAL for w in words):
+        # verbatim path: no model touches the user's words when they may be medical or safety related
+        return {"sentence": polish_fallback(words, lang), "engine": "verbatim"}
     sys_p = ("You are the voice of a person who communicates with hand-gesture keywords. Turn the keywords into ONE "
              f"short, natural, first-person sentence in {LANG.get(lang, 'English')}. If the other person's last message "
              "is given, make the sentence a fitting reply to it. Use only the meaning of the keywords: never add names, "

@@ -87,3 +87,31 @@ def test_js_python_feature_parity():
     assert np.allclose(out["f"], synth.feat(P), atol=1e-9)
     F, L = synth.load_seed()
     assert out["k"] == synth.knn(synth.feat(P), F, L)
+
+
+def test_critical_words_never_reach_the_llm(monkeypatch):
+    """Medical/safety words are spoken as signed; the model must not be called at all."""
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    def boom(*a, **k): raise AssertionError("LLM was called for a critical word")
+    monkeypatch.setattr(llm, "chat", boom)
+    r = c.post("/api/polish", json={"words": ["Pain"]}).json()
+    assert r == {"sentence": "Pain.", "engine": "verbatim"}
+    r = c.post("/api/polish", json={"words": ["I", "Help"], "context": "Are you ok?"}).json()
+    assert r["engine"] == "verbatim"
+    assert "درد" in c.post("/api/polish", json={"words": ["Pain"], "lang": "ur"}).json()["sentence"]
+    # a non-critical sentence still uses the model
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: "I would like some food.")
+    assert c.post("/api/polish", json={"words": ["Food"]}).json()["engine"] == "groq"
+
+
+def test_privacy_page_names_every_processor():
+    """Drift guard: every external host the code talks to must be named on /privacy.html, and
+    removed services (edge-tts / Microsoft voices) must not be quietly back."""
+    page = c.get("/privacy.html").text
+    for name in ["Vercel", "Neon", "Groq", "jsDelivr", "Google Cloud Storage", "speech", "12 hours"]:
+        assert name in page, name
+    code = "\n".join(p.read_text("utf-8", errors="ignore") for p in
+                     [ROOT / "backend" / "llm.py", ROOT / "public" / "app.js", ROOT / "public" / "room-ui.js"])
+    assert "api.groq.com" in code and "Groq" in page
+    assert "edge_tts" not in code and "/api/speak" not in code
+    assert "Microsoft" not in page

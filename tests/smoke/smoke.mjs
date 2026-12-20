@@ -42,7 +42,6 @@ async function openPage(url, { roomsAvailable = true } = {}) {
   w.fetch = (u, o = {}) => {
     const { signal, ...rest } = o;
     if (!roomsAvailable && String(u).endsWith('/api/health')) return Promise.resolve(new Response(JSON.stringify({ ok: true, rooms: false }), { status: 200 }));
-    if (String(u).includes('/api/speak')) return Promise.resolve(new Response('no', { status: 503 }));
     return fetch(new URL(u, BASE), rest);
   };
   if (!w.AbortSignal.timeout) w.AbortSignal.timeout = ms => { const c = new w.AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
@@ -169,7 +168,11 @@ try {
   A.click('#sMenuBtn'); await waitFor(() => A.visible('#shMenu'), 'menu again');
   A.click('#mEn'); assert.equal(A.d.documentElement.dir, 'ltr');
   A.$('#mPlain').checked = true; A.$('#mPlain').dispatchEvent(new A.w.Event('change')); assert.equal(A.text('#sDone'), 'Finish'); log('plain-language mode swaps in simpler words');
-  assert.match(A.text('.sheet:not([hidden]) .privacy'), /Only text is shared/); assert.ok(A.$('#mDelete'), 'delete button'); 
+  assert.match(A.text('.sheet:not([hidden]) .privacy'), /text only/i); assert.ok(A.$('#mDelete'), 'delete button');
+  assert.match(A.text('.sheet:not([hidden]) .safety'), /not a medical device.*emergency number/i, 'safety line in menu');
+  assert.ok(A.$('#mFeedback').hidden, 'no feedback link unless FEEDBACK_URL is configured (no dead placeholder address)');
+  assert.match(A.$('.sheet:not([hidden]) .privacy a').getAttribute('href'), /privacy\.html/, 'privacy link');
+  log('menu shows the safety line, a privacy link, and no dead feedback address'); 
 
   // delete conversation
   A.click('#mDelete'); await waitFor(() => A.visible('#shConfirm'), 'confirm'); A.click('#cfYes');
