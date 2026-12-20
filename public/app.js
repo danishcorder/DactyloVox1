@@ -66,20 +66,14 @@ async function send(){
   addLog('me',sentence,engine);st.heard='';speak(sentence);
   st.busy=false;$('#send').disabled=false;
 }
-const cache=new Map();let audio=null;
 function speaking(on){document.body.classList.toggle('speaking',on)}
-async function speak(text,L=lang()){
+// Browser voice only (speechSynthesis): the text never leaves the device for speech output.
+function speak(text,L=lang()){
   if(!text)return;
-  if($('#neural').checked){
-    try{
-      const key=L+'|'+text;let url=cache.get(key);
-      if(!url){const r=await fetch('/api/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,lang:L}),signal:AbortSignal.timeout(9000)});
-        if(!r.ok)throw 0;url=URL.createObjectURL(await r.blob());cache.set(key,url)}
-      audio&&audio.pause();audio=new Audio(url);audio.onended=()=>speaking(false);speaking(true);await audio.play();return;
-    }catch(e){speaking(false)}
-  }
-  if(!('speechSynthesis' in window))return;
-  const u=new SpeechSynthesisUtterance(text);u.lang=L==='ur'?'ur-PK':'en-US';u.onstart=()=>speaking(true);u.onend=()=>speaking(false);
+  if(!('speechSynthesis' in window)){toast(L==='ur'?'اس ڈیوائس پر آواز دستیاب نہیں۔ تحریر دیکھیں۔':'No voice on this device. Read the text instead.');return}
+  const vs=speechSynthesis.getVoices();
+  if(vs.length&&!vs.some(x=>x.lang.toLowerCase().startsWith(L)))toast(L==='ur'?'اس ڈیوائس پر اردو آواز نہیں ہے۔ تحریر دیکھیں۔':'No voice for this language on this device. Read the text instead.');
+  const u=new SpeechSynthesisUtterance(text);u.lang=L==='ur'?'ur-PK':'en-US';u.onstart=()=>speaking(true);u.onend=()=>speaking(false);u.onerror=()=>speaking(false);
   speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 $('#send').onclick=send;
@@ -91,7 +85,7 @@ $('#sos').onclick=()=>{
   const ur=lang()==='ur',t=ur?'میں بول نہیں سکتا۔ مجھے مدد چاہیے۔ براہ کرم کسی کو بلائیں۔':'I cannot speak. I need help. Please call for assistance.';
   $('#sosView').hidden=false;navigator.vibrate?.([300,150,300,150,600]);speak(t);addLog('me',t,'local');
 };
-$('#sosView').onclick=()=>{$('#sosView').hidden=true;audio&&audio.pause();window.speechSynthesis?.cancel();speaking(false)};
+$('#sosView').onclick=()=>{$('#sosView').hidden=true;window.speechSynthesis?.cancel();speaking(false)};
 
 // ---------- listening (hearing person) ----------
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;

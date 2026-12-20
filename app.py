@@ -1,5 +1,5 @@
 """DactyloVox API (FastAPI). Vercel auto-detects `app` here; static files live in public/."""
-import asyncio, os, time
+import os, time
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import List, Optional
@@ -16,7 +16,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import llm, rooms_api, tts
+from backend import llm, rooms_api
 
 app = FastAPI(title="DactyloVox", version="3.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
 
@@ -49,11 +49,6 @@ class Suggest(BaseModel):
 class Translate(BaseModel):
     text: str = Field(min_length=1, max_length=400)
     to: str = "ur"
-
-
-class Speak(BaseModel):
-    text: str = Field(min_length=1, max_length=400)
-    lang: str = "en"
 
 
 class Turn(BaseModel):
@@ -108,15 +103,6 @@ async def transcribe(request: Request, lang: str = "en"):
     except Exception as e:
         raise HTTPException(503, f"transcription unavailable: {e}")
     return {"text": text}
-
-
-@app.post("/api/speak", dependencies=[Depends(limiter)])
-async def speak(b: Speak):
-    try:
-        audio = await asyncio.wait_for(tts.synth(b.text, b.lang), 8)
-    except Exception as e:
-        raise HTTPException(503, f"neural TTS unavailable: {e}")
-    return Response(audio, media_type="audio/mpeg")
 
 
 # Local dev only: on Vercel the CDN serves public/ directly.
