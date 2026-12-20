@@ -193,6 +193,7 @@ function frame(){
   onPred(predict(p));
 }
 $('#start').onclick=async()=>{
+  if(st.tab==='guide')switchTab('converse');
   stopDemo(false);$('#start').disabled=true;$('#status').textContent='Loading hand model…';
   st.hl=null;st.delegate=null;st.switching=false;
   try{
@@ -242,7 +243,8 @@ function startDemo(){
     };tick();
   };run();
 }
-$('#demo').onclick=startDemo;
+// From the Guide tab nothing would be added (words only register on Call), so move there first.
+$('#demo').onclick=()=>{if(st.tab==='guide')switchTab('converse');startDemo()};
 $('#endDemo').onclick=()=>stopDemo();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.demo&&!hooks.sheetOpen?.()){e.preventDefault();stopDemo()}});
 
