@@ -24,9 +24,10 @@ ROOM_TTL_HOURS = 12
 ONLINE_SECS = 15       # peer counts as online if it polled this recently
 LIVE_FRESH_SECS = 20   # interim captions / typing text older than this are not shown
 ROLES = ("signer", "hearing")
-KINDS = ("sentence", "word", "caption", "reply", "sos", "ack")
+KINDS = ("sentence", "word", "caption", "reply", "sos", "ack", "board", "pain")
 # Who may post what (enforced server-side; the client's claimed role is never used).
-ROLE_KINDS = {"signer": {"word", "sentence", "reply", "sos"}, "hearing": {"caption", "ack"}}
+# "board" = a phrase-board tap, "pain" = a structured pain report (voice-loss mode). Only the person who cannot speak posts them.
+ROLE_KINDS = {"signer": {"word", "sentence", "reply", "sos", "board", "pain"}, "hearing": {"caption", "ack"}}
 MAX_TEXT = 400
 
 

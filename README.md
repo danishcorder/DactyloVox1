@@ -40,7 +40,7 @@ flowchart LR
 2. On vercel.com choose **Add New, Project**, import the repo. Framework preset: **Other**. No build command.
 3. **Storage, Neon** (optional but needed for rooms): in the Vercel dashboard open **Storage / Marketplace, add Neon Postgres** and connect it to the project. Vercel injects `DATABASE_URL` for you; check that it is the **pooled** string (host contains `-pooler`). Otherwise copy the *pooled* connection string from the Neon dashboard.
 4. **Settings, Environment Variables**: add `GROQ_API_KEY` (from console.groq.com/keys), `CRON_SECRET` (any long random string; protects the daily cleanup), and optionally `FEEDBACK_URL`, `GROQ_MODEL`, `GROQ_MODEL_SMART`.
-5. **Create the tables once** from your machine: `pip install -r requirements.txt`, put the same `DATABASE_URL` in `.env`, then run `python -m tools.setup_db` (applies `migrations/*.sql`, safe to run again).
+5. **Create or update the tables** (run again after every update that adds a file to `migrations/`, and **before** deploying it; `003` adds the voice-loss message kinds) from your machine: `pip install -r requirements.txt`, put the same `DATABASE_URL` in `.env`, then run `python -m tools.setup_db` (applies `migrations/*.sql`, safe to run again).
 6. Deploy. Camera and mic need HTTPS, which Vercel provides.
 
 CLI alternative: `npm i -g vercel && vercel --prod`, then `vercel env add GROQ_API_KEY`.

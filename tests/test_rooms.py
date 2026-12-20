@@ -370,3 +370,29 @@ def test_migrations_match_the_specified_schema():
                    "primary key(room_code, role)", "create index on messages(room_code, id)"]:
         assert needle in sql, needle
     assert (ROOT / "migrations" / "002_receipts.sql").exists() and "supabase" not in sql
+
+
+# ---------------------------------------------------------------- voice-loss mode: board + pain kinds
+def test_board_and_pain_kinds_only_for_the_person_who_cannot_speak(c):
+    a, b = pair(c, "signer")
+    for kind in ("board", "pain"):
+        assert say(c, a, kind, "I need the nurse").status_code == 200
+        r = say(c, b, kind, "I need the nurse")           # staff (hearing role) may not post them
+        assert r.status_code == 403 and r.json()["detail"] == "kind_not_allowed"
+    got = [m["kind"] for m in poll(c, b)["messages"]]
+    assert got == ["board", "pain"]
+
+
+def test_board_and_pain_are_plain_text_and_length_limited(c):
+    a, _ = pair(c)
+    assert say(c, a, "pain", "x" * 400).status_code == 200
+    assert say(c, a, "pain", "x" * 401).status_code == 422
+    assert say(c, a, "board", "   ").status_code == 422
+
+
+def test_migration_003_allows_the_new_kinds_and_matches_the_code():
+    sql = (ROOT / "migrations" / "003_board_kinds.sql").read_text().lower()
+    assert "'board'" in sql and "'pain'" in sql and "drop constraint if exists messages_kind_check" in sql
+    assert set(rooms.KINDS) == {"sentence", "word", "caption", "reply", "sos", "ack", "board", "pain"}
+    for k in rooms.KINDS:
+        assert f"'{k}'" in sql

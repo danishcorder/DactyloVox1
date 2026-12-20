@@ -111,7 +111,7 @@ class JoinIn(BaseModel):
 
 class MsgIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    kind: Literal["sentence", "word", "caption", "reply", "sos", "ack"]
+    kind: Literal["sentence", "word", "caption", "reply", "sos", "ack", "board", "pain"]
     text: str = Field(min_length=1, max_length=rooms.MAX_TEXT)
     lang: Lang = "en"
     client_id: str = Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")
