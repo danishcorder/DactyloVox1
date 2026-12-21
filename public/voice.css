@@ -74,3 +74,11 @@
   #printArea th,#printArea td{border:1px solid #000;padding:6pt;text-align:start;vertical-align:top}
   #printArea .pnote{font-size:10pt}
 }
+/* one-hand layout: header controls are real targets; the sticky footer is tabs + one short line, so most of the screen is for the buttons */
+.vbar button,.vbar .seg button{min-height:48px!important;min-width:48px!important;padding:0 14px}
+.vfoot{padding-top:6px;gap:4px}
+.vfoot .vsafe{margin:0;padding:0;border:0;background:none;font-size:.78rem;line-height:1.25;text-align:center;color:#e6ebff}
+.vtabs [role=tab]{min-height:56px!important}
+.vsos{margin:6px 0 0;font-size:.9rem;text-align:center}
+.vmain{padding-bottom:16px}
+.vtile{align-items:center;justify-content:center}.vtile .ico{display:flex}
