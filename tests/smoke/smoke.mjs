@@ -265,6 +265,12 @@ try {
   ST.click('#hHelping'); assert.ok(!ST.visible('#hSosView')); await waitFor(() => /Staff saw this/.test(PV.text('#vSeen')) && PV.$$('#vSeen.acked').length === 1, 'ack for pain'); assert.ok(ST.$$('.bub.k-pain .ackdone').length === 1); log('acknowledging stops the alert and tells the patient');
   // moderate pain: no takeover
   PV.click('#vLevels [data-level="4"]'); PV.click('#vPainSay'); await waitFor(() => ST.$$('.bub.k-pain').length === 2, 'second pain report'); assert.ok(!ST.visible('#hSosView'), 'pain below 7 does not take over the screen');
+  // printable summary on the staff phone
+  let printed = 0; ST.w.print = () => { printed++; }; ST.click('#mPrint'); await waitFor(() => printed === 1, 'print dialog requested');
+  const prow = ST.$$('#printArea tr').slice(1).map(tr => [...tr.querySelectorAll('td')].map(td => td.textContent));
+  assert.equal(prow.length, 2); assert.deepEqual(prow.map(r => r[1]), ['8 !', '4']); assert.deepEqual(prow.map(r => r[3]), ['Yes', 'No']);
+  assert.equal(prow[0][2], 'My pain is 8 out of 10 (severe). It hurts in my chest.'); assert.match(ST.text('#printArea'), /Not a medical record/); assert.match(ST.text('#printArea'), /call your local emergency number/);
+  assert.equal(ST.$$('#printArea img, #printArea script').length, 0); log('staff can print a pain summary: time, level, exact words and whether it was acknowledged');
   // critical tile in Urdu is recognised too
   PV.click('#vUr'); PV.click('#vt-quick'); PV.click('#vTiles [data-id=nurse]'); await waitFor(() => ST.visible('#hSosView'), 'urdu critical');
   assert.equal(ST.text('#hSosText'), 'براہ کرم نرس کو بلائیں۔ مجھے مدد چاہیے۔'); ST.click('#hHelping'); log('critical phrases are recognised in Urdu as well');

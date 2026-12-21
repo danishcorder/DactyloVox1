@@ -6,7 +6,7 @@ import { makeT, LANG_DIR } from './strings.mjs';
 import { setIcon, paintIcons } from './icons.mjs';
 import { handHint, lightHint, meanLuma } from './hints.mjs';
 import { initVoice } from './voice-ui.js';
-import { staffInfo } from './voice.mjs';
+import { staffInfo, painRows } from './voice.mjs';
 
 const LSK = { lang: 'dactylovox.ui.lang', plain: 'dactylovox.ui.plain', cap: 'dactylovox.cap', size: 'dactylovox.hsize', speak: 'dactylovox.speak', tour: 'dactylovox.tour.v1.', coach: 'dactylovox.coach.v1' };
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
@@ -460,6 +460,25 @@ export async function initRooms(B, health = {}) {
   $('#mTour').onclick = () => { closeSheet(); openTour(S.role); };
   ['#sTourBtn', '#hTourBtn'].forEach(s => { $(s).onclick = () => openTour(S.role); });
   $('#mInvite').onclick = () => openShare();
+  // printable pain summary: built with textContent into #printArea, shown only by the print stylesheet
+  $('#mPrint').onclick = () => {
+    const rows = painRows(S.entries.values()), box = $('#printArea'), staff = S.role === 'hearing', loc = S.lang === 'ur' ? 'ur-PK' : 'en-GB';
+    box.replaceChildren(); box.lang = S.lang; box.dir = LANG_DIR[S.lang] || 'ltr';
+    box.append(mk('h1', null, t('print_title')), mk('p', null, t('print_now') + ' ' + new Date().toLocaleString(loc)));
+    if (!rows.length) box.append(mk('p', null, t('print_none')));
+    else {
+      const tb = mk('table'), hd = mk('tr'); for (const k of ['print_time', 'print_level', 'print_said', 'print_ack']) hd.append(mk('th', null, t(k))); tb.append(hd);
+      for (const r of rows) {
+        const tr = mk('tr'); tr.append(mk('td', null, r.at ? new Date(r.at).toLocaleString(loc) : '–'), mk('td', null, r.level == null ? '–' : String(r.level) + (r.critical ? ' !' : '')), mk('td', null, r.text),
+          mk('td', null, staff ? t(r.acked ? 'print_yes' : 'print_no') : t('print_na')));
+        tb.append(tr);
+      }
+      box.append(tb);
+    }
+    box.append(mk('p', 'pnote', t('safety')), mk('p', 'pnote', t('print_note')));
+    closeSheet(); setTimeout(() => window.print?.(), 50);
+  };
+
   $('#mDelete').onclick = async () => {
     if (!await confirmDlg(t('confirm_delete'), t('delete_yes'))) return;
     try { await S.client.destroy(); } catch (e) { /* peer may already have deleted it */ }

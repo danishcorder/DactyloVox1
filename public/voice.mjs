@@ -146,3 +146,13 @@ export function staffInfo(kind, text) {
   if (kind === 'board') return { critical: CRIT_TEXTS.has(String(text || '').trim()), level: null };
   return { critical: false, level: null };
 }
+
+// ---- printable summary: one row per pain report, oldest first. entries = iterable of room messages
+// ({id, kind, text, created_at?, acked?}). Pure so it can be unit tested; the page renders it with textContent.
+export function painRows(entries) {
+  const rows = [...entries].filter(e => e && e.kind === 'pain').map((e, i) => {
+    const info = staffInfo('pain', e.text), at = e.created_at ? Date.parse(e.created_at) : NaN;
+    return { order: Number.isFinite(e.id) ? e.id : 1e15 + i, at: Number.isFinite(at) ? at : null, level: info.level, critical: info.critical, text: e.text, acked: e.acked === true };
+  });
+  return rows.sort((a, b) => a.order - b.order).map(({ order, ...r }) => r);
+}

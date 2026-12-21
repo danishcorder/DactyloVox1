@@ -129,3 +129,19 @@ test('staff side: which incoming messages are critical', () => {
   assert.equal(V.staffInfo('board', 'My own phrase').critical, false);   // custom phrases are never critical
   assert.equal(V.staffInfo('sentence', 'I am in pain.').critical, false); // typed text is not classified
 });
+
+test('pain summary rows: only pain reports, oldest first, level and critical parsed, acknowledged flag', () => {
+  const e = [
+    { id: 9, kind: 'pain', text: V.painSentence({ level: 8, part: 'back' }, 'en').text, created_at: '2026-12-21T10:05:00Z', acked: true },
+    { id: 3, kind: 'board', text: 'I need water.' },
+    { id: 5, kind: 'pain', text: V.painSentence({ level: 3 }, 'ur').text, created_at: '2026-12-21T10:00:00Z' },
+    { client_id: 'x', kind: 'pain', text: V.painSentence({ level: 0 }, 'en').text },   // not yet synced: no id, no time
+    null,
+  ];
+  const r = V.painRows(e);
+  assert.deepEqual(r.map(x => x.level), [3, 8, 0]);
+  assert.deepEqual(r.map(x => x.critical), [false, true, false]);
+  assert.deepEqual(r.map(x => x.acked), [false, true, false]);
+  assert.equal(r[0].at, Date.parse('2026-12-21T10:00:00Z')); assert.equal(r[2].at, null);
+  assert.deepEqual(V.painRows([]), []);
+});

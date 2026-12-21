@@ -185,6 +185,7 @@ export const VOICE_STR = {
     voice_staff_says: 'Staff say', voice_disconnect: 'Disconnect staff phone',
     voice_sos_limit_room: 'Your taps are sent as text to the staff phone. They are alerted only if that phone is open. If you are in danger, call your local emergency number.',
     voice_who: 'Patient (cannot speak)', voice_ack_btn: 'Acknowledge', voice_ack_text: 'Seen by staff.', voice_acknowledged: 'Acknowledged', voice_alert_title: 'URGENT: PATIENT MESSAGE',
+    print_btn: 'Print pain summary', print_title: 'Pain reports', print_none: 'No pain reports in this conversation yet.', print_time: 'Time', print_level: 'Pain (0-10)', print_said: 'Said', print_ack: 'Acknowledged', print_yes: 'Yes', print_no: 'No', print_na: 'n/a', print_note: 'Printed from DactyloVox, a prototype. Not a medical record and not a medical device. Patient-reported, unverified. Times are from this phone.', print_now: 'Printed at',
     cat_now: 'Now', cat_needs: 'Needs', cat_body: 'My body', cat_people: 'People',
   },
   ur: {
@@ -211,6 +212,7 @@ export const VOICE_STR = {
     voice_staff_says: 'عملہ کہتا ہے', voice_disconnect: 'عملے کا فون الگ کریں',
     voice_sos_limit_room: 'آپ کے بٹن تحریر کی شکل میں عملے کے فون کو جاتے ہیں۔ انہیں صرف تب اطلاع ملتی ہے جب وہ فون کھلا ہو۔ خطرے میں ہوں تو اپنے مقامی ہنگامی نمبر پر کال کریں۔',
     voice_who: 'مریض (بول نہیں سکتا)', voice_ack_btn: 'تصدیق کریں', voice_ack_text: 'عملے نے دیکھ لیا۔', voice_acknowledged: 'تصدیق ہو گئی', voice_alert_title: 'فوری: مریض کا پیغام',
+    print_btn: 'درد کا خلاصہ پرنٹ کریں', print_title: 'درد کی اطلاعات', print_none: 'اس گفتگو میں ابھی درد کی کوئی اطلاع نہیں۔', print_time: 'وقت', print_level: 'درد (0 سے 10)', print_said: 'کہا گیا', print_ack: 'تصدیق', print_yes: 'ہاں', print_no: 'نہیں', print_na: 'لاگو نہیں', print_note: 'یہ DactyloVox سے پرنٹ ہوا، جو ایک تجرباتی نمونہ ہے۔ یہ طبی ریکارڈ یا طبی آلہ نہیں۔ مریض کی بتائی ہوئی غیر تصدیق شدہ معلومات۔ وقت اسی فون کا ہے۔', print_now: 'پرنٹ کا وقت',
     cat_now: 'ابھی', cat_needs: 'ضرورت', cat_body: 'میرا جسم', cat_people: 'لوگ',
   },
 };

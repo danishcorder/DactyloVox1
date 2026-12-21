@@ -65,3 +65,12 @@
 .bub.k-voice{border-width:3px}.bub.k-pain{border-color:#ffd84d}.bub.k-crit{border-color:#ff9fae;background:#2a1018}
 .bub.acked{opacity:.85}
 .ackbtn{margin-top:10px;min-height:56px!important;font-size:1.1rem}.ackdone{display:inline-block;margin-top:10px;font-weight:800;color:#5cf2a0}
+/* print: only the pain summary */
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;color:#000;background:#fff;font:14pt/1.4 system-ui,sans-serif;padding:0}
+  #printArea table{width:100%;border-collapse:collapse;margin:12pt 0}
+  #printArea th,#printArea td{border:1px solid #000;padding:6pt;text-align:start;vertical-align:top}
+  #printArea .pnote{font-size:10pt}
+}
