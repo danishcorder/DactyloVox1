@@ -21,7 +21,7 @@ th{background:#0e1528}
 </style></head><body><main>
 <p><a href="/">← DactyloVox</a></p>
 <h1>Privacy</h1>
-<p>Last reviewed: 2026-12-20.</p>
+<p>Last reviewed: 2026-12-21.</p>
 <p class="note"><b>Pre-release prototype.</b> DactyloVox is not a medical device and not an interpreter. In an emergency, call your local emergency number. A privacy contact address will be listed here before any public launch. Do not use this prototype for confidential conversations.</p>
 
 <h2>The short version</h2>
@@ -29,6 +29,7 @@ th{background:#0e1528}
 <li><b>Video never leaves your device.</b> Hand tracking runs in your browser. We do not receive, record or store camera video, or hand landmarks.</li>
 <li><b>Two-phone conversations are stored as text</b> in a database, tied to a random 6-character room code, for up to 12 hours.</li>
 <li><b>Some text is sent to an AI provider (Groq)</b> to build sentences and suggest replies. Some voice features send <b>audio</b> to your browser's speech service, or to Groq if your browser has none.</li>
+<li><b>Voice-loss mode on one phone sends nothing to us.</b> Taps and typed words are spoken by your browser's voice. No AI model is used for them.</li>
 <li>No accounts. No advertising. No analytics scripts in the app.</li>
 </ul>
 
@@ -57,6 +58,7 @@ th{background:#0e1528}
 <h2>What stays on your device</h2>
 <ul>
 <li>Signs you teach, and display settings, are stored in your browser (localStorage). Use <b>Reset mine</b> or clear your browser data to remove them. They are never uploaded.</li>
+<li>Voice-loss mode keeps your favourite, recent and own phrases in your browser (localStorage). They are never uploaded. Words you type to speak are not saved at all. Clear your browser data to remove the phrases.</li>
 <li>A room session (code and private token) is stored so you can return to a conversation. It is removed when you leave or delete the conversation.</li>
 </ul>
 

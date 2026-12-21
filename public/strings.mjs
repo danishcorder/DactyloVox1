@@ -159,6 +159,45 @@ export const PLAIN = {
   },
 };
 
+// ---- Voice-loss mode (merged into STR so one lookup table serves the whole app). Urdu needs native review.
+export const VOICE_STR = {
+  en: {
+    voice_card_big: 'I lost my voice', voice_card_sub: 'Tap to talk. No camera needed.',
+    voice_title: 'Talk by tapping', voice_said: 'You said', voice_nothing: 'Tap a button. It will be spoken and shown here.',
+    voice_tab_quick: 'Quick', voice_tab_board: 'Phrases', voice_tabs_aria: 'Choose a screen', voice_lang_aria: 'Language',
+    voice_type_label: 'Or type what you want to say', voice_speak: 'Speak', voice_typed_note: 'Typed words are spoken. They are never saved.',
+    voice_cat_all: 'All', voice_cat_fav: 'Favourites', voice_cat_recent: 'Recent', voice_cats_aria: 'Phrase groups',
+    voice_empty_fav: 'No favourites yet. Tap the star next to a phrase.', voice_empty_recent: 'Nothing said yet.',
+    voice_star: 'Add to favourites: {text}', voice_unstar: 'Remove from favourites: {text}',
+    voice_edit: 'Edit phrases', voice_edit_done: 'Done editing', voice_add_label: 'New phrase', voice_add: 'Add', voice_save: 'Save',
+    voice_cancel: 'Cancel', voice_cat_label: 'Group', voice_change: 'Change', voice_hide: 'Hide', voice_delete: 'Delete',
+    voice_delete_sure: 'Tap again to delete', voice_restore: 'Show all built-in phrases',
+    voice_saved_local: 'Your phrases stay on this phone only.',
+    voice_save_failed: 'Could not save on this phone. Your phrases may be lost when you close this page.',
+    voice_limit: 'You have 40 phrases. Delete one to add another.', voice_empty_text: 'Write a phrase first.',
+    voice_sos_limit: 'This screen speaks and shows words. It does not call anyone or send an alert. If you are in danger, call your local emergency number.',
+    cat_now: 'Now', cat_needs: 'Needs', cat_body: 'My body', cat_people: 'People',
+  },
+  ur: {
+    voice_card_big: 'میری آواز چلی گئی', voice_card_sub: 'بٹن دبائیں۔ کیمرے کی ضرورت نہیں۔',
+    voice_title: 'بٹن دبا کر بات کریں', voice_said: 'آپ نے کہا', voice_nothing: 'کوئی بٹن دبائیں۔ بات سنائی جائے گی اور یہاں دکھائی جائے گی۔',
+    voice_tab_quick: 'فوری', voice_tab_board: 'جملے', voice_tabs_aria: 'اسکرین چنیں', voice_lang_aria: 'زبان',
+    voice_type_label: 'یا جو کہنا ہے وہ لکھیں', voice_speak: 'بولیں', voice_typed_note: 'لکھے ہوئے الفاظ بولے جاتے ہیں۔ وہ کہیں محفوظ نہیں ہوتے۔',
+    voice_cat_all: 'سب', voice_cat_fav: 'پسندیدہ', voice_cat_recent: 'حالیہ', voice_cats_aria: 'جملوں کے گروپ',
+    voice_empty_fav: 'ابھی کوئی پسندیدہ جملہ نہیں۔ جملے کے ساتھ ستارے کو دبائیں۔', voice_empty_recent: 'ابھی کچھ نہیں کہا گیا۔',
+    voice_star: 'پسندیدہ میں شامل کریں: {text}', voice_unstar: 'پسندیدہ سے ہٹائیں: {text}',
+    voice_edit: 'جملے بدلیں', voice_edit_done: 'تبدیلی ختم', voice_add_label: 'نیا جملہ', voice_add: 'شامل کریں', voice_save: 'محفوظ کریں',
+    voice_cancel: 'منسوخ', voice_cat_label: 'گروپ', voice_change: 'بدلیں', voice_hide: 'چھپائیں', voice_delete: 'حذف کریں',
+    voice_delete_sure: 'حذف کرنے کے لیے دوبارہ دبائیں', voice_restore: 'تمام بنے ہوئے جملے دکھائیں',
+    voice_saved_local: 'آپ کے جملے صرف اسی فون میں رہتے ہیں۔',
+    voice_save_failed: 'اس فون پر محفوظ نہیں ہو سکا۔ صفحہ بند کرنے پر جملے ختم ہو سکتے ہیں۔',
+    voice_limit: 'آپ کے 40 جملے ہو چکے ہیں۔ نیا شامل کرنے کے لیے ایک حذف کریں۔', voice_empty_text: 'پہلے جملہ لکھیں۔',
+    voice_sos_limit: 'یہ اسکرین بولتی اور الفاظ دکھاتی ہے۔ یہ کسی کو فون نہیں کرتی اور کوئی الرٹ نہیں بھیجتی۔ خطرے میں ہوں تو اپنے مقامی ہنگامی نمبر پر کال کریں۔',
+    cat_now: 'ابھی', cat_needs: 'ضرورت', cat_body: 'میرا جسم', cat_people: 'لوگ',
+  },
+};
+Object.assign(STR.en, VOICE_STR.en); Object.assign(STR.ur, VOICE_STR.ur);
+
 /** t = makeT(() => lang, () => plainOn);  t('conn_ok');  t('resume_btn', {code: 'ABC234'}) */
 export function makeT(getLang, getPlain = () => false) {
   return (key, vars) => {

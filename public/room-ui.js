@@ -5,6 +5,7 @@ import { RoomClient, loadSession, saveSession, clearSession } from './roomclient
 import { makeT, LANG_DIR } from './strings.mjs';
 import { setIcon, paintIcons } from './icons.mjs';
 import { handHint, lightHint, meanLuma } from './hints.mjs';
+import { initVoice } from './voice-ui.js';
 
 const LSK = { lang: 'dactylovox.ui.lang', plain: 'dactylovox.ui.plain', cap: 'dactylovox.cap', size: 'dactylovox.hsize', speak: 'dactylovox.speak', tour: 'dactylovox.tour.v1.', coach: 'dactylovox.coach.v1' };
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
@@ -23,6 +24,7 @@ export async function initRooms(B, health = {}) {
     draft: [], wid: 0, lastHeard: '', sos: null, pend: '', mic: null, lastFlash: 0, seenAt: 0, lastWordAt: 0, hand: 'nohand', luma: NaN, hintKey: '',
     tourStep: 0, tourRole: 'signer', afterShare: null,
   };
+  let voice = null; // voice-loss mode (see voice-ui.js); created after show() exists
   const t = makeT(() => S.lang, () => S.plain);
   const RM = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const vib = p => { try { navigator.vibrate?.(p); } catch (e) { /* unsupported */ } };
@@ -40,7 +42,7 @@ export async function initRooms(B, health = {}) {
     $$('[data-i18n-ph]').forEach(e => e.setAttribute('placeholder', t(e.dataset.i18nPh)));
     $$('.seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === S.lang)));
     if ($('#mPlain')) $('#mPlain').checked = S.plain;
-    renderQuick(); renderDraft(); renderStatus(); renderReceipt(); renderEmpty(); renderSos(); updateHint(true); micUI(); renderResume();
+    renderQuick(); renderDraft(); renderStatus(); renderReceipt(); renderEmpty(); renderSos(); updateHint(true); micUI(); renderResume(); voice?.render();
     if (S.sheet && S.sheet.id === 'tour') renderTour();
   }
   function setLang(l) {
@@ -64,7 +66,7 @@ export async function initRooms(B, health = {}) {
   }
   function show(mode) {
     S.mode = mode; document.body.dataset.mode = mode;
-    ['landing', 'welcome', 'signer', 'hearing'].forEach(id => { $('#' + id).hidden = id !== mode; });
+    ['landing', 'welcome', 'signer', 'hearing', 'voice'].forEach(id => { $('#' + id).hidden = id !== mode; });
     moveStage(mode === 'signer');
     setDoc(mode === 'solo' ? 'en' : S.lang);
     if (mode === 'signer') {
@@ -525,6 +527,8 @@ export async function initRooms(B, health = {}) {
   $('#joinForm').onsubmit = e => { e.preventDefault(); unlockAudio(); joinRoom($('#joinCode').value); };
   $('#resumeBtn').onclick = () => { const s = loadSession(); if (s) resumeRoom(s); };
   $('#soloBtn').onclick = () => show('solo');
+  voice = initVoice({ $, $$, t, lang: () => S.lang, setLang, speak, toast, toLanding: () => { show('landing'); renderResume(); } });
+  $('#pickVoice').onclick = () => { unlockAudio(); show('voice'); voice.open(); };
   $('#uiEn').onclick = () => setLang('en'); $('#uiUr').onclick = () => setLang('ur');
 
   // ------------------------------------------------------------------ boot decision

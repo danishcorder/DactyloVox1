@@ -249,7 +249,7 @@ def test_text_is_stored_and_returned_as_plain_text(c):
 
 def test_frontend_never_assigns_message_text_to_innerhtml():
     """Every innerHTML assignment in the room UI must be marked /*static*/ (icons and fixed markup only)."""
-    for f in ("room-ui.js", "roomclient.mjs", "strings.mjs"):
+    for f in ("room-ui.js", "roomclient.mjs", "strings.mjs", "voice-ui.js", "voice.mjs"):
         src = (ROOT / "public" / f).read_text(encoding="utf-8")
         for n, line in enumerate(src.splitlines(), 1):
             if re.search(r"innerHTML|insertAdjacentHTML|outerHTML|document\.write", line):

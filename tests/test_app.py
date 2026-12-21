@@ -115,3 +115,18 @@ def test_privacy_page_names_every_processor():
     assert "api.groq.com" in code and "Groq" in page
     assert "edge_tts" not in code and "/api/speak" not in code
     assert "Microsoft" not in page
+
+
+def test_privacy_page_covers_voice_loss_mode_and_voice_ui_stays_offline():
+    page = c.get("/privacy.html").text
+    assert "Voice-loss mode" in page and "localStorage" in page and "not saved at all" in page
+    import re
+    src = (ROOT / "public" / "voice-ui.js").read_text(encoding="utf-8")
+    assert not re.search(r"fetch\(|XMLHttpRequest|sendBeacon|/api/|WebSocket", src), "voice-ui.js must not talk to a server"
+
+
+def test_voice_strings_have_english_and_urdu_for_every_key():
+    import subprocess
+    out = subprocess.run(["node", "-e", "import('./public/strings.mjs').then(m=>{const e=Object.keys(m.VOICE_STR.en),u=Object.keys(m.VOICE_STR.ur);console.log(JSON.stringify([e.filter(k=>!u.includes(k)),u.filter(k=>!e.includes(k))]))})"],
+                         cwd=ROOT, capture_output=True, text=True)
+    assert out.stdout.strip() == "[[],[]]", out.stdout + out.stderr
