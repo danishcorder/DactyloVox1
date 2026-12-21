@@ -180,6 +180,15 @@
         <small class="mut" data-i18n="voice_typed_note"></small>
       </form>
     </div>
+    <div id="vp-pain" class="vpanel" role="tabpanel" aria-labelledby="vt-pain" hidden>
+      <h2 class="vq" id="vLevelH" data-i18n="pain_level"></h2>
+      <div id="vLevels" class="vlevels" role="group" aria-labelledby="vLevelH"></div>
+      <h2 class="vq" id="vPartH" data-i18n="pain_where"></h2>
+      <div id="vParts" class="vparts" role="group" aria-labelledby="vPartH"></div>
+      <div class="vpreview"><small class="mut" data-i18n="pain_preview"></small><p id="vPainText" class="vpaintext" dir="auto" aria-live="polite"></p>
+        <button type="button" id="vPainSay" class="primary big"><span data-i18n="pain_say"></span></button></div>
+      <p class="mut vnote" data-i18n="pain_note"></p>
+    </div>
     <div id="vp-board" class="vpanel" role="tabpanel" aria-labelledby="vt-board" hidden>
       <div id="vChips" class="vchips" role="group" data-i18n-aria="voice_cats_aria"></div>
       <div id="vList" class="vlist"></div>
@@ -199,6 +208,7 @@
   <footer class="vfoot">
     <div id="vTabs" class="vtabs" role="tablist" data-i18n-aria="voice_tabs_aria">
       <button type="button" role="tab" id="vt-quick" aria-controls="vp-quick" data-tab="quick" data-i18n="voice_tab_quick"></button>
+      <button type="button" role="tab" id="vt-pain" aria-controls="vp-pain" data-tab="pain" data-i18n="voice_tab_pain"></button>
       <button type="button" role="tab" id="vt-board" aria-controls="vp-board" data-tab="board" data-i18n="voice_tab_board"></button>
     </div>
     <p class="safety" role="note" data-i18n="safety"></p>

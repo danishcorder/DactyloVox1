@@ -52,6 +52,12 @@ const P = {
   print: '<path d="M7 9V3h10v6M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A1.5 1.5 0 0 1 4.5 9h15a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   body: '<circle cx="12" cy="4.5" r="2.5"/><path d="M7 21v-8l-3-3.5M17 21v-8l3-3.5M7 21h3.5V15h3v6H17M8 9.5h8V13H8z"/>',
+  face0: '<circle cx="12" cy="12" r="9.5"/><path d="M9 10h.01M15 10h.01M8 14c1.2 2.4 6.8 2.4 8 0"/>',
+  face1: '<circle cx="12" cy="12" r="9.5"/><path d="M9 10h.01M15 10h.01M8.5 15c2 1.2 5 1.2 7 0"/>',
+  face2: '<circle cx="12" cy="12" r="9.5"/><path d="M9 10h.01M15 10h.01M8.5 15.5h7"/>',
+  face3: '<circle cx="12" cy="12" r="9.5"/><path d="M9 10h.01M15 10h.01M8.5 16c2-1.4 5-1.4 7 0"/>',
+  face4: '<circle cx="12" cy="12" r="9.5"/><path d="M7.5 8l3 1M16.5 8l-3 1M9 11h.01M15 11h.01M8 17c1.4-2.6 6.6-2.6 8 0"/>',
+  face5: '<circle cx="12" cy="12" r="9.5"/><path d="M7.5 8l3 1M16.5 8l-3 1M9 11h.01M15 11h.01M8 17c1.4-2.6 6.6-2.6 8 0M9 13.5v2.5M15 13.5v2.5"/>',
   logo: '<path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke-width="4.5"/>',
 };
 export const ICON_NAMES = Object.keys(P);

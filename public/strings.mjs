@@ -176,6 +176,9 @@ export const VOICE_STR = {
     voice_save_failed: 'Could not save on this phone. Your phrases may be lost when you close this page.',
     voice_limit: 'You have 40 phrases. Delete one to add another.', voice_empty_text: 'Write a phrase first.',
     voice_sos_limit: 'This screen speaks and shows words. It does not call anyone or send an alert. If you are in danger, call your local emergency number.',
+    voice_tab_pain: 'Pain', pain_level: 'How bad is the pain? 0 is no pain. 10 is the worst.', pain_where: 'Where does it hurt? (you can skip this)',
+    pain_say: 'Say it', pain_preview: 'This will be said:', pain_pick: 'Choose a number first.', pain_face: 'Pain {n} out of 10', pain_part_pressed: 'Selected',
+    pain_note: 'A simple guide, not a medical test. Staff will still check you.',
     cat_now: 'Now', cat_needs: 'Needs', cat_body: 'My body', cat_people: 'People',
   },
   ur: {
@@ -193,6 +196,9 @@ export const VOICE_STR = {
     voice_save_failed: 'اس فون پر محفوظ نہیں ہو سکا۔ صفحہ بند کرنے پر جملے ختم ہو سکتے ہیں۔',
     voice_limit: 'آپ کے 40 جملے ہو چکے ہیں۔ نیا شامل کرنے کے لیے ایک حذف کریں۔', voice_empty_text: 'پہلے جملہ لکھیں۔',
     voice_sos_limit: 'یہ اسکرین بولتی اور الفاظ دکھاتی ہے۔ یہ کسی کو فون نہیں کرتی اور کوئی الرٹ نہیں بھیجتی۔ خطرے میں ہوں تو اپنے مقامی ہنگامی نمبر پر کال کریں۔',
+    voice_tab_pain: 'درد', pain_level: 'درد کتنا ہے؟ 0 کا مطلب درد نہیں۔ 10 سب سے زیادہ۔', pain_where: 'درد کہاں ہے؟ (چاہیں تو چھوڑ دیں)',
+    pain_say: 'بولیں', pain_preview: 'یہ کہا جائے گا:', pain_pick: 'پہلے ایک نمبر چنیں۔', pain_face: '10 میں سے {n} درد', pain_part_pressed: 'چنا ہوا',
+    pain_note: 'یہ ایک سادہ رہنما ہے، طبی ٹیسٹ نہیں۔ عملہ پھر بھی آپ کو دیکھے گا۔',
     cat_now: 'ابھی', cat_needs: 'ضرورت', cat_body: 'میرا جسم', cat_people: 'لوگ',
   },
 };

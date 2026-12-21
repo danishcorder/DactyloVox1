@@ -4,7 +4,7 @@
 import { setIcon } from './icons.mjs';
 import {
   TILES, PHRASES, CATEGORIES, LIMITS, loadState, saveState, allItems, findItem, sayText, isCritical,
-  pushRecent, toggleFav, addCustom, editCustom, removeItem, restoreBuiltins,
+  BODY_PARTS, partLabel, painSentence, faceIndex, pushRecent, toggleFav, addCustom, editCustom, removeItem, restoreBuiltins,
 } from './voice.mjs';
 
 export function initVoice(B) {
@@ -14,6 +14,7 @@ export function initVoice(B) {
   const ico = (name, size) => { const s = mk('span', 'ico'); setIcon(s, name, size); return s; };
 
   let state = loadState(store);
+  let pain = { level: null, part: null };
   let tab = 'quick', cat = 'all', edit = false, editingId = null, armed = null, armTimer = 0, last = null;
   const persist = () => { if (!saveState(store, state)) toast(t('voice_save_failed')); };
   const itemText = it => sayText(it, lang());
@@ -25,7 +26,7 @@ export function initVoice(B) {
     last = { text, critical: isCritical(item), id: item ? item.id : null };
     const el = $('#vSaid'); el.textContent = text; el.lang = lang(); el.classList.remove('empty'); el.classList.toggle('critical', last.critical);
     try { speak(text, lang()); } catch (e) { /* the text stays on screen even if no voice exists */ }
-    if (item) { state = pushRecent(state, item.id); persist(); }
+    if (item && !item.pain) { state = pushRecent(state, item.id); persist(); }
     B.onSay?.(last, item);
   }
 
@@ -111,6 +112,33 @@ export function initVoice(B) {
   };
   $('#vRestore').onclick = () => { state = restoreBuiltins(state); persist(); renderList(); };
 
+
+  // ------------------------------------------------------------------ pain: 0-10 faces + body part -> one fixed sentence
+  function renderPain() {
+    const lv = $('#vLevels'); lv.replaceChildren();
+    for (let n = 0; n <= 10; n++) {
+      const b = mk('button', 'vlevel'); b.type = 'button'; b.dataset.level = String(n);
+      b.append(ico('face' + faceIndex(n), 30), mk('span', 'vnum', String(n)));
+      b.setAttribute('aria-label', t('pain_face', { n })); b.setAttribute('aria-pressed', String(pain.level === n));
+      b.onclick = () => { pain.level = n; renderPain(); };
+      lv.append(b);
+    }
+    const pt = $('#vParts'); pt.replaceChildren();
+    for (const part of BODY_PARTS) {
+      const b = mk('button', 'vpart', partLabel(part, lang())); b.type = 'button'; b.dataset.part = part; b.setAttribute('aria-pressed', String(pain.part === part));
+      b.onclick = () => { pain.part = pain.part === part ? null : part; renderPain(); };
+      pt.append(b);
+    }
+    const out = $('#vPainText'), go = $('#vPainSay');
+    if (pain.level == null) { out.textContent = t('pain_pick'); out.classList.add('empty'); go.disabled = true; }
+    else { out.textContent = painSentence(pain, lang()).text; out.classList.remove('empty'); go.disabled = false; }
+  }
+  $('#vPainSay').onclick = () => {
+    if (pain.level == null) return;
+    const r = painSentence(pain, lang());
+    say(r.text, { id: 'pain-report', critical: r.critical, pain: { level: r.level, part: r.part }, kind: 'pain' });
+  };
+
   // ------------------------------------------------------------------ typed text (spoken, never stored)
   $('#vTypeForm').onsubmit = e => { e.preventDefault(); const i = $('#vType'); const v = i.value.trim(); if (!v) { i.focus(); return; } say(v, null); i.value = ''; i.focus(); };
 
@@ -133,10 +161,10 @@ export function initVoice(B) {
   $('#vEn').onclick = () => setLang('en'); $('#vUr').onclick = () => setLang('ur');
   $('#vBack').onclick = () => { window.speechSynthesis?.cancel?.(); toLanding(); };
   function render() {
-    renderTiles(); renderChips(); renderList(); renderEditUI(); setTab(tab, false);
+    renderTiles(); renderPain(); renderChips(); renderList(); renderEditUI(); setTab(tab, false);
     const said = $('#vSaid'); if (!last) { said.textContent = t('voice_nothing'); said.classList.add('empty'); }
     else { said.lang = lang(); }
     $$('#voice .seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang())));
   }
-  return { render, open() { last = null; render(); $('#vTiles button')?.focus(); }, state: () => state, last: () => last };
+  return { render, open() { last = null; pain = { level: null, part: null }; render(); $('#vTiles button')?.focus(); }, state: () => state, last: () => last };
 }
