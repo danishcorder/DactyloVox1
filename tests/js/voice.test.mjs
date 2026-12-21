@@ -114,3 +114,18 @@ test('recents are newest first, de-duplicated and capped; favourites toggle', ()
   assert.equal(s.recents.length, V.LIMITS.recents);
   s = V.toggleFav(s, 'water'); assert.deepEqual(s.favs, ['water']); s = V.toggleFav(s, 'water'); assert.deepEqual(s.favs, []);
 });
+
+test('staff side: which incoming messages are critical', () => {
+  assert.deepEqual(V.staffInfo('pain', V.painSentence({ level: 7, part: 'chest' }, 'en').text), { critical: true, level: 7 });
+  assert.deepEqual(V.staffInfo('pain', V.painSentence({ level: 10 }, 'ur').text), { critical: true, level: 10 });
+  assert.deepEqual(V.staffInfo('pain', V.painSentence({ level: 6 }, 'en').text), { critical: false, level: 6 });
+  assert.deepEqual(V.staffInfo('pain', V.painSentence({ level: 0 }, 'en').text), { critical: false, level: 0 });
+  assert.equal(V.staffInfo('pain', 'no number here').level, null);
+  for (const l of ['en', 'ur']) {
+    assert.equal(V.staffInfo('board', V.TILES.find(t => t.id === 'nurse').say[l]).critical, true);
+    assert.equal(V.staffInfo('board', V.TILES.find(t => t.id === 'toilet').say[l]).critical, true);
+    assert.equal(V.staffInfo('board', V.TILES.find(t => t.id === 'water').say[l]).critical, false);
+  }
+  assert.equal(V.staffInfo('board', 'My own phrase').critical, false);   // custom phrases are never critical
+  assert.equal(V.staffInfo('sentence', 'I am in pain.').critical, false); // typed text is not classified
+});

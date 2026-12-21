@@ -56,3 +56,12 @@
 .vpaintext{margin:0;font-size:1.4rem;font-weight:800;overflow-wrap:anywhere}.vpaintext.empty{color:var(--mut);font-weight:500;font-size:1.05rem}
 .vpreview .primary:disabled{opacity:.5}
 @media(min-width:560px){.vlevels{grid-template-columns:repeat(6,1fr)}.vparts{grid-template-columns:repeat(3,1fr)}}
+.vstaff{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.vstafftxt{font-weight:700}.vstafftxt.warn{color:#ffb3bd}
+.vseen{margin:0;font-weight:700;color:var(--mut)}.vseen.acked{color:#5cf2a0}.vseen.offline{color:#ffb3bd}
+.vsays{background:#1a2440;border:3px solid #ffb347;border-radius:16px;padding:12px 16px}
+.vsays h2{margin:0 0 4px;font-size:1rem;color:#ffb347}.vsays p{margin:0;font-size:1.6rem;font-weight:800;overflow-wrap:anywhere}
+/* staff side */
+.bub.k-voice{border-width:3px}.bub.k-pain{border-color:#ffd84d}.bub.k-crit{border-color:#ff9fae;background:#2a1018}
+.bub.acked{opacity:.85}
+.ackbtn{margin-top:10px;min-height:56px!important;font-size:1.1rem}.ackdone{display:inline-block;margin-top:10px;font-weight:800;color:#5cf2a0}

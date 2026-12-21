@@ -15,6 +15,7 @@ export function initVoice(B) {
 
   let state = loadState(store);
   let pain = { level: null, part: null };
+  let link = { connected: false, peerOnline: false, ever: false }, seen = 'none';
   let tab = 'quick', cat = 'all', edit = false, editingId = null, armed = null, armTimer = 0, last = null;
   const persist = () => { if (!saveState(store, state)) toast(t('voice_save_failed')); };
   const itemText = it => sayText(it, lang());
@@ -27,7 +28,25 @@ export function initVoice(B) {
     const el = $('#vSaid'); el.textContent = text; el.lang = lang(); el.classList.remove('empty'); el.classList.toggle('critical', last.critical);
     try { speak(text, lang()); } catch (e) { /* the text stays on screen even if no voice exists */ }
     if (item && !item.pain) { state = pushRecent(state, item.id); persist(); }
-    B.onSay?.(last, item);
+    const kind = item && item.pain ? 'pain' : item ? 'board' : 'sentence'; // typed words are sent as a plain sentence
+    if (link.connected && B.send?.(kind, text)) { seen = link.peerOnline ? 'sent' : 'offline'; renderLink(); }
+  }
+
+  // ------------------------------------------------------------------ staff phone link (rooms; text only)
+  function renderLink() {
+    const btn = $('#vStaffBtn'), txt = $('#vStaffTxt'), sn = $('#vSeen'), note = $('#vSosNote');
+    btn.textContent = t(link.connected ? 'voice_disconnect' : 'voice_staff_btn'); btn.onclick = () => (link.connected ? B.disconnect() : B.connect());
+    btn.hidden = !B.canConnect?.();
+    const key = !link.connected ? '' : link.peerOnline ? 'voice_staff_on' : link.ever ? 'voice_staff_off' : 'voice_staff_wait';
+    txt.textContent = key ? t(key) : ''; txt.classList.toggle('warn', !!key && !link.peerOnline);
+    const nk = link.connected ? 'voice_sos_limit_room' : 'voice_sos_limit'; note.dataset.i18n = nk; note.textContent = t(nk);
+    const sk = { sent: 'voice_sent', offline: 'voice_sent_off', acked: 'voice_acked' }[seen];
+    sn.hidden = !sk || !link.connected; if (sk) { sn.textContent = t(sk); sn.className = 'vseen ' + seen; }
+  }
+  function status(x) { const was = link.peerOnline; link = { ...link, ...x }; if (link.peerOnline) link.ever = true; if (!link.connected) seen = 'none'; else if (seen === 'sent' && !link.peerOnline) seen = 'offline'; renderLink(); if (was && !link.peerOnline && link.connected) toast(t('voice_staff_off')); }
+  function peer(m) { // a message from the staff phone
+    if (m.kind === 'caption') { $('#vSaysText').textContent = m.text; $('#vSays').hidden = false; $('#vSaysText').lang = m.lang || lang(); try { navigator.vibrate?.([120, 80, 120]); } catch (e) { /* none */ } }
+    if (m.kind === 'ack') { seen = 'acked'; renderLink(); try { navigator.vibrate?.([200]); } catch (e) { /* none */ } }
   }
 
   // ------------------------------------------------------------------ quick tiles
@@ -164,7 +183,8 @@ export function initVoice(B) {
     renderTiles(); renderPain(); renderChips(); renderList(); renderEditUI(); setTab(tab, false);
     const said = $('#vSaid'); if (!last) { said.textContent = t('voice_nothing'); said.classList.add('empty'); }
     else { said.lang = lang(); }
+    renderLink();
     $$('#voice .seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang())));
   }
-  return { render, open() { last = null; pain = { level: null, part: null }; render(); $('#vTiles button')?.focus(); }, state: () => state, last: () => last };
+  return { render, status, peer, open() { last = null; seen = 'none'; $('#vSays').hidden = true; pain = { level: null, part: null }; render(); $('#vTiles button')?.focus(); }, state: () => state, last: () => last };
 }

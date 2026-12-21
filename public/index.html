@@ -172,6 +172,9 @@
   </div>
   <main class="vmain">
     <section class="vsaid" aria-labelledby="vSaidH"><h2 id="vSaidH" class="vh" data-i18n="voice_said"></h2><p id="vSaid" class="vsaid-text empty" role="status" aria-live="polite" dir="auto"></p></section>
+    <div class="vstaff"><button type="button" id="vStaffBtn" class="sec big"></button><span id="vStaffTxt" class="vstafftxt" role="status"></span></div>
+    <p id="vSeen" class="vseen" role="status" aria-live="polite" hidden></p>
+    <section id="vSays" class="vsays" aria-live="assertive" hidden><h2 data-i18n="voice_staff_says"></h2><p id="vSaysText" dir="auto"></p></section>
     <div id="vp-quick" class="vpanel" role="tabpanel" aria-labelledby="vt-quick">
       <div id="vTiles" class="vtiles"></div>
       <form id="vTypeForm" class="vtype" autocomplete="off">
@@ -212,7 +215,7 @@
       <button type="button" role="tab" id="vt-board" aria-controls="vp-board" data-tab="board" data-i18n="voice_tab_board"></button>
     </div>
     <p class="safety" role="note" data-i18n="safety"></p>
-    <p class="safety vsos" role="note" data-i18n="voice_sos_limit"></p>
+    <p class="safety vsos" id="vSosNote" role="note" data-i18n="voice_sos_limit"></p>
   </footer>
 </div>
 

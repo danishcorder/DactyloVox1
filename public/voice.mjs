@@ -131,3 +131,18 @@ export function removeItem(state, id) { // custom phrases are deleted, built-in 
   return { ...state, hidden: [...state.hidden, id], favs: strip(state.favs), recents: strip(state.recents) };
 }
 export const restoreBuiltins = state => ({ ...state, hidden: [] });
+
+// ---- staff side: decide how loud an incoming message is. Pure, deterministic, no model.
+// A board message is critical only if its text is exactly a critical built-in phrase (either language);
+// a pain report is critical from level 7. The level is read from the first whole number in the sentence.
+const CRIT_TEXTS = new Set([...TILES, ...PHRASES].filter(p => p.critical).flatMap(p => LANGS.map(l => p.say[l])));
+export function parsePainLevel(text) {
+  if (LANGS.some(l => painSentence({ level: 0 }, l).text === String(text || '').trim())) return 0; // "no pain" has no digit
+  const m = String(text || '').match(/\d{1,2}/); const n = m ? +m[0] : NaN;
+  return Number.isInteger(n) && n >= 0 && n <= 10 ? n : null;
+}
+export function staffInfo(kind, text) {
+  if (kind === 'pain') { const level = parsePainLevel(text); return { critical: level != null && level >= 7, level }; }
+  if (kind === 'board') return { critical: CRIT_TEXTS.has(String(text || '').trim()), level: null };
+  return { critical: false, level: null };
+}

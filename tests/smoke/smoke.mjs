@@ -245,6 +245,37 @@ try {
   assert.deepEqual(apiCalls, [], 'voice mode talked to the server: ' + apiCalls); log('no request to any server while talking (no AI, no database)');
   VL.click('#vBack'); assert.equal(VL.mode(), 'landing'); log('Back returns to the landing page');
 
+  console.log('Voice-loss mode with a staff phone');
+  const PV = await openPage('/'); const pvCalls = []; { const o = PV.w.fetch; PV.w.fetch = (u, x) => { pvCalls.push(String(u)); return o(u, x); }; }
+  PV.click('#pickVoice'); assert.ok(!PV.visible('#vSeen'), 'no delivery status before a staff phone is connected'); PV.click('#vStaffBtn');
+  await waitFor(() => PV.visible('#shShare'), 'share sheet for the staff phone'); const vcode = PV.text('#shareCode'); assert.match(vcode, /^[A-HJKMNP-Z2-9]{6}$/);
+  assert.equal(PV.mode(), 'voice'); assert.match(PV.text('#voice .vsos'), /alerted only if that phone is open/i); log('patient opens a room from the voice screen and stays on it; SOS limit wording switches');
+  const ST = await openPage('/?room=' + vcode); await waitFor(() => ST.mode() === 'welcome', 'staff welcome'); ST.click('#wStart'); await waitFor(() => ST.mode() === 'hearing', 'staff hearing view');
+  PV.w.document.querySelector('#shShare [data-close]')?.click();
+  await waitFor(() => /connected/i.test(PV.text('#vStaffTxt')) && !/not/i.test(PV.text('#vStaffTxt')), 'patient sees staff online');
+  // a normal tap: bubble + acknowledge button, no takeover
+  PV.click('#vTiles [data-id=water]'); await waitFor(() => ST.$$('.bub.k-voice').length === 1, 'staff sees the tap');
+  assert.equal(ST.text('.bub.k-voice .txt'), 'I need water.'); assert.ok(ST.$('.bub.k-voice .ackbtn'), 'acknowledge button'); assert.ok(!ST.visible('#hSosView'), 'a normal request does not take over the screen');
+  assert.match(PV.text('#vSeen'), /Sent|Staff saw/); log('staff sees the patient tap as a bubble with an Acknowledge button');
+  ST.click('.bub.k-voice .ackbtn'); await waitFor(() => /Staff saw this/.test(PV.text('#vSeen')), 'patient sees acknowledgement'); assert.ok(ST.$('.bub.k-voice .ackdone')); log('acknowledge reaches the patient ("Staff saw this")');
+  // severe pain: full-screen alert until acknowledged
+  PV.click('#vt-pain'); PV.click('#vLevels [data-level="8"]'); PV.click('#vParts [data-part=chest]'); PV.click('#vPainSay');
+  await waitFor(() => ST.visible('#hSosView'), 'critical alert'); assert.equal(ST.text('#hSosText'), 'My pain is 8 out of 10 (severe). It hurts in my chest.'); assert.match(ST.text('#hSosTitle'), /URGENT/); assert.match(ST.text('#hHelping'), /Acknowledge/);
+  assert.ok(ST.vibes.length >= 1, 'staff phone vibrates'); assert.ok(ST.$('.bub.k-pain.k-crit'), 'bubble marked critical'); log('pain 8/10 takes over the staff screen with siren and Acknowledge');
+  ST.click('#hHelping'); assert.ok(!ST.visible('#hSosView')); await waitFor(() => /Staff saw this/.test(PV.text('#vSeen')) && PV.$$('#vSeen.acked').length === 1, 'ack for pain'); assert.ok(ST.$$('.bub.k-pain .ackdone').length === 1); log('acknowledging stops the alert and tells the patient');
+  // moderate pain: no takeover
+  PV.click('#vLevels [data-level="4"]'); PV.click('#vPainSay'); await waitFor(() => ST.$$('.bub.k-pain').length === 2, 'second pain report'); assert.ok(!ST.visible('#hSosView'), 'pain below 7 does not take over the screen');
+  // critical tile in Urdu is recognised too
+  PV.click('#vUr'); PV.click('#vt-quick'); PV.click('#vTiles [data-id=nurse]'); await waitFor(() => ST.visible('#hSosView'), 'urdu critical');
+  assert.equal(ST.text('#hSosText'), 'براہ کرم نرس کو بلائیں۔ مجھے مدد چاہیے۔'); ST.click('#hHelping'); log('critical phrases are recognised in Urdu as well');
+  // staff replies as text; patient reads it
+  ST.type('#hText', 'The nurse is coming.'); ST.submit('#hForm'); await waitFor(() => PV.visible('#vSays') && PV.text('#vSaysText') === 'The nurse is coming.', 'staff reply on the patient screen'); log('staff replies appear as big text on the patient screen');
+  PV.click('#vEn'); PV.type('#vType', 'Thank you'); PV.submit('#vTypeForm'); await waitFor(() => ST.$$('.bub.r-signer .txt').some(e => e.textContent === 'Thank you'), 'typed text reaches staff as a plain sentence');
+  const banned = pvCalls.filter(u => /\/api\/(suggest|polish|coach|transcribe)/.test(u)); assert.deepEqual(banned, [], 'voice mode must not call any AI endpoint: ' + banned);
+  assert.ok(pvCalls.some(u => /\/api\/rooms\//.test(u))); log('only room (text) requests were made: no AI endpoint was called from the patient phone');
+  PV.click('#vStaffBtn'); await waitFor(() => PV.visible('#shConfirm'), 'confirm disconnect'); PV.click('#cfYes'); await waitFor(() => !PV.$('#vSeen') || PV.$('#vSeen').hidden, 'disconnected');
+  assert.match(PV.text('#vStaffBtn'), /Connect a staff phone/); log('patient can disconnect the staff phone and stays on the voice screen');
+
   console.log('\nALL SMOKE CHECKS PASSED');
 } catch (e) { failed = true; console.error('\nSMOKE TEST FAILED:', e); } finally { server.kill(); }
 process.exit(failed ? 1 : 0);

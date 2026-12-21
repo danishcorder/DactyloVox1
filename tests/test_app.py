@@ -120,6 +120,7 @@ def test_privacy_page_names_every_processor():
 def test_privacy_page_covers_voice_loss_mode_and_voice_ui_stays_offline():
     page = c.get("/privacy.html").text
     assert "Voice-loss mode" in page and "localStorage" in page and "not saved at all" in page
+    assert "connect a staff phone" in page.lower() and "never</b> sent to the AI model" in page and "Nothing from voice-loss mode" in page
     import re
     src = (ROOT / "public" / "voice-ui.js").read_text(encoding="utf-8")
     assert not re.search(r"fetch\(|XMLHttpRequest|sendBeacon|/api/|WebSocket", src), "voice-ui.js must not talk to a server"
