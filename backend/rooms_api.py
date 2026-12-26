@@ -10,7 +10,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from backend import rooms
+from backend import budget, rooms
 from backend.rooms import RoomError, hash_token
 
 log = logging.getLogger("dactylovox.rooms")
@@ -73,11 +73,16 @@ def limit(bucket: str, by: str = "token"):
     env, default = LIMITS[bucket]
 
     def dep(request: Request):
-        key = client_ip(request) if by == "ip" else (request.headers.get("x-member-token") or client_ip(request))
+        per_min = int(os.environ.get(env, default))
+        if by == "ip":  # create / join: low volume, so the shared (database) counter is affordable and stops multi-instance bypass
+            if budget.count("rooms_" + bucket, client_ip(request), budget.minute()) > per_min:
+                raise HTTPException(429, "rate_limited", headers={"Retry-After": "30"})
+            return
+        key = request.headers.get("x-member-token") or client_ip(request)  # polls and messages: per instance, no extra DB round trip
         q, now = _hits[(bucket, key)], time.time()
         while q and now - q[0] > 60:
             q.popleft()
-        if len(q) >= int(os.environ.get(env, default)):
+        if len(q) >= per_min:
             raise HTTPException(429, "rate_limited", headers={"Retry-After": str(max(1, int(60 - (now - q[0]))))})
         q.append(now)
         if len(_hits) > 20000:  # keep memory bounded on a long-lived instance

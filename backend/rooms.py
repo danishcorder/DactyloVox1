@@ -64,6 +64,7 @@ class Repo:
 
     def ping(self) -> bool: raise NotImplementedError
     def purge_expired(self) -> int: raise NotImplementedError
+    def hit(self, bucket: str, key: str, win: int) -> int: raise NotImplementedError  # shared counter: returns the new count
     def create_room(self, code: str, token_hash: str, role: str, lang: str) -> bool: raise NotImplementedError
     def join_room(self, code: str, token_hash: str, lang: str) -> dict: raise NotImplementedError
     def add_message(self, code, token_hash, kind, text, lang, client_id, allowed=ROLE_KINDS) -> int: raise NotImplementedError
@@ -116,7 +117,14 @@ class PgRepo(Repo):
 
     def purge_expired(self) -> int:
         with self._conn() as c:
-            return c.execute("delete from rooms where expires_at <= now()").rowcount
+            n = c.execute("delete from rooms where expires_at <= now()").rowcount
+            c.execute("delete from rate_hits where at < now() - interval '2 days'")
+            return n
+
+    def hit(self, bucket, key, win) -> int:
+        with self._conn() as c:
+            return c.execute("insert into rate_hits(bucket, key, win, n) values (%s, %s, %s, 1) "
+                             "on conflict (bucket, key, win) do update set n = rate_hits.n + 1 returning n", (bucket, key, win)).fetchone()["n"]
 
     def create_room(self, code, token_hash, role, lang) -> bool:
         with self._conn() as c:
@@ -219,6 +227,7 @@ class MemoryRepo(Repo):
         self.messages: Dict[str, list] = {}  # code -> [msg]
         self.live: Dict[tuple, dict] = {}    # (code, role) -> {text, at}
         self._next_id = 0
+        self.hits: Dict[tuple, int] = {}
 
     def ping(self) -> bool:
         return True
@@ -240,6 +249,13 @@ class MemoryRepo(Repo):
             del self.live[k]
         for t in [t for t, m in self.members.items() if m["room"] == code]:
             del self.members[t]
+
+    def hit(self, bucket, key, win) -> int:
+        with self.lock:
+            if len(self.hits) > 50000:
+                self.hits.clear()  # the fake is for tests and local dev only
+            self.hits[(bucket, key, win)] = self.hits.get((bucket, key, win), 0) + 1
+            return self.hits[(bucket, key, win)]
 
     def purge_expired(self) -> int:
         with self.lock:

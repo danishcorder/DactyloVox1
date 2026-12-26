@@ -9,7 +9,7 @@ os.environ.pop("GROQ_API_KEY", None)
 os.environ.pop("VERCEL", None)
 from fastapi.testclient import TestClient
 import app as appmod
-from backend import llm
+from backend import llm, budget
 from tools import synth
 
 c = TestClient(appmod.app)
@@ -61,10 +61,10 @@ def test_chat_retries_models(monkeypatch):
 
 def test_validation_and_rate_limit(monkeypatch):
     assert c.post("/api/polish", json={"words": ["a"] * 30}).status_code == 422
-    monkeypatch.setattr(appmod, "LIMIT", 3); appmod._hits.clear()
+    monkeypatch.setattr(appmod, "LIMIT", 3); budget.reset()
     codes = [c.post("/api/suggest", json={"heard": "hi"}).status_code for _ in range(5)]
     assert codes[:3] == [200] * 3 and codes[-1] == 429
-    appmod._hits.clear()
+    budget.reset()
 
 
 def test_seed_model_quality():
@@ -119,6 +119,7 @@ def test_privacy_page_names_every_processor():
 
 def test_privacy_page_covers_voice_loss_mode_and_voice_ui_stays_offline():
     page = c.get("/privacy.html").text
+    assert "Abuse limits" in page and "up to 2 days" in page
     assert "Voice-loss mode" in page and "localStorage" in page and "not saved at all" in page
     assert "connect a staff phone" in page.lower() and "never</b> sent to the AI model" in page and "Nothing from voice-loss mode" in page
     import re

@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT))
 os.environ.pop("GROQ_API_KEY", None)
 from fastapi.testclient import TestClient
 import app as appmod
-from backend import security
+from backend import budget, security
 from backend.netutil import client_ip
 
 c = TestClient(appmod.app)
@@ -39,10 +39,10 @@ def test_client_ip_with_declared_trusted_proxies_takes_the_entry_the_proxy_added
 
 
 def test_rate_limit_cannot_be_dodged_by_rotating_x_forwarded_for(monkeypatch):
-    monkeypatch.setattr(appmod, "LIMIT", 3); appmod._hits.clear(); monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.setattr(appmod, "LIMIT", 3); budget.reset(); monkeypatch.delenv("VERCEL", raising=False)
     codes = [c.post("/api/translate", json={"text": "hello"}, headers={"X-Forwarded-For": f"8.8.8.{i}"}).status_code for i in range(6)]
     assert codes[:3] == [200, 200, 200] and set(codes[3:]) == {429}, codes
-    appmod._hits.clear()
+    budget.reset()
 
 
 def test_security_headers_on_api_and_match_vercel_json():

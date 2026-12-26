@@ -12,7 +12,7 @@ os.environ.pop("VERCEL", None)
 from fastapi.testclient import TestClient
 
 import app as appmod
-from backend import rooms, rooms_api
+from backend import rooms, rooms_api, budget
 from backend.rooms import MemoryRepo, PgRepo
 
 PG_URL = os.environ.get("TEST_DATABASE_URL")
@@ -42,11 +42,11 @@ def c(repo, monkeypatch):
     for env, _ in rooms_api.LIMITS.values():
         monkeypatch.delenv(env, raising=False)
     monkeypatch.delenv("CRON_SECRET", raising=False)
-    rooms_api._hits.clear()
+    rooms_api._hits.clear(); budget.reset()
     appmod.app.dependency_overrides[rooms_api.get_repo] = lambda: repo
     yield TestClient(appmod.app)
     appmod.app.dependency_overrides.clear()
-    rooms_api._hits.clear()
+    rooms_api._hits.clear(); budget.reset()
 
 
 def H(tok): return {"X-Member-Token": tok}
@@ -338,7 +338,7 @@ def test_database_down_is_a_503_not_a_crash():
         def create_room(self, *a, **k): raise ConnectionError("db down")
         def poll(self, *a, **k): raise TimeoutError("db down")
     appmod.app.dependency_overrides[rooms_api.get_repo] = lambda: Down()
-    cl = TestClient(appmod.app); rooms_api._hits.clear()
+    cl = TestClient(appmod.app); rooms_api._hits.clear(); budget.reset()
     assert cl.post("/api/rooms", json={}).json()["detail"] == "db_unavailable"
     assert cl.get("/api/rooms/ABCDEF/poll", headers=H("x" * 20)).status_code == 503
     assert rooms_api.rooms_available(force=True) is False and cl.get("/api/health").json()["rooms"] is False

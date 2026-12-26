@@ -1,6 +1,5 @@
 """DactyloVox API (FastAPI). Vercel auto-detects `app` here; static files live in public/."""
 import os, time
-from collections import defaultdict, deque
 from pathlib import Path
 from typing import List, Optional
 
@@ -16,7 +15,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import llm, rooms_api, security
+from backend import budget, llm, rooms_api, security
 from backend.netutil import client_ip
 
 # API docs are closed in production (they list every endpoint for free); set ENABLE_DOCS=1 locally if you want them
@@ -35,19 +34,17 @@ async def security_headers(request: Request, call_next):
     return resp
 
 
-# ---- tiny best-effort abuse guard (per warm instance) so a public demo can't burn the Groq quota ----
-_hits = defaultdict(deque)
-LIMIT, WINDOW = int(os.environ.get("RATE_LIMIT_PER_MIN", "45")), 60
+# ---- abuse guard for the LLM-backed endpoints: per IP per minute, per IP per day (shared across instances through the
+# database when there is one, see backend/budget.py). The global Groq budget is enforced separately in llm.py.
+LIMIT = int(os.environ.get("RATE_LIMIT_PER_MIN", "45"))
 
 
 def limiter(request: Request):
     ip = client_ip(request)
-    q, now = _hits[ip], time.time()
-    while q and now - q[0] > WINDOW:
-        q.popleft()
-    if len(q) >= LIMIT:
-        raise HTTPException(429, "Too many requests, slow down a little.")
-    q.append(now)
+    if budget.count("llm_min", ip, budget.minute()) > LIMIT:
+        raise HTTPException(429, "Too many requests, slow down a little.", headers={"Retry-After": "30"})
+    if budget.count("llm_day", ip, budget.day()) > budget.ip_daily_cap():
+        raise HTTPException(429, "Daily limit reached for this connection. Try again tomorrow.", headers={"Retry-After": "3600"})
 
 
 class Polish(BaseModel):
