@@ -156,6 +156,7 @@
     <div class="lfoot">
       <div class="seg" role="group" aria-label="Language"><button type="button" id="uiEn" data-l="en">English</button><button type="button" id="uiUr" data-l="ur" lang="ur">اردو</button></div>
       <button type="button" id="soloBtn" class="linkbtn" data-i18n="use_alone"></button>
+      <button type="button" id="todayBtn" class="linkbtn" data-i18n="today_btn"></button>
     </div>
     <p class="safety" role="note" data-i18n="safety"></p>
     <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
@@ -173,6 +174,7 @@
   <main class="vmain">
     <section class="vsaid" aria-labelledby="vSaidH"><h2 id="vSaidH" class="vh" data-i18n="voice_said"></h2><p id="vSaid" class="vsaid-text empty" role="status" aria-live="polite" dir="auto"></p></section>
     <div class="vstaff"><button type="button" id="vStaffBtn" class="sec big"></button><span id="vStaffTxt" class="vstafftxt" role="status"></span></div>
+    <p id="vNet" class="vseen offline" role="status" hidden data-i18n="voice_offline"></p>
     <p id="vSeen" class="vseen" role="status" aria-live="polite" hidden></p>
     <section id="vSays" class="vsays" aria-live="assertive" hidden><h2 data-i18n="voice_staff_says"></h2><p id="vSaysText" dir="auto"></p></section>
     <div id="vp-quick" class="vpanel" role="tabpanel" aria-labelledby="vt-quick">
@@ -330,6 +332,11 @@
     <div class="row"><button type="button" class="alt big" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
   </div></div>
 
+  <div class="sheet" id="shToday" role="dialog" aria-modal="true" aria-labelledby="todayTitle" hidden><div class="panel">
+    <h2 id="todayTitle" data-i18n="today_title"></h2>
+    <ul class="todaylist"><li data-i18n="today_1"></li><li data-i18n="today_2"></li><li data-i18n="today_3"></li><li data-i18n="today_4"></li></ul>
+    <div class="row"><button type="button" class="alt big" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
+  </div></div>
   <div class="sheet" id="shShare" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden><div class="panel center">
     <h2 id="shTitle" data-i18n="share_title"></h2>
     <div id="qrBox" class="qrbox" aria-hidden="true"></div>

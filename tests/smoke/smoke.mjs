@@ -203,6 +203,10 @@ try {
   D.click('#demo'); D.key('Escape'); assert.ok(!D.visible('#endDemo') && D.visible('#overlay')); log('Esc ends the demo');
   D.click('#demo'); D.click('#start'); await waitFor(() => /Could not start the camera/.test(D.text('#status')), 'camera attempt');
   assert.ok(!D.visible('#endDemo') && !D.visible('#demoTag')); log('starting the camera ends the demo');
+  console.log('What works today');
+  const WT = await openPage('/', { roomsAvailable: false }); WT.click('#todayBtn'); assert.ok(WT.visible('#shToday')); assert.equal(WT.$$('#shToday li').length, 4);
+  assert.match(WT.text('#shToday'), /NOT Pakistan Sign Language/); assert.match(WT.text('#shToday'), /Not tested with or approved by Deaf people/); assert.match(WT.text('#shToday'), /not been measured/);
+  log('landing has an honest "What works today" list (no PSL claim, no testing claim, no accuracy claim)');
   console.log('Voice-loss mode');
   const VL = await openPage('/', { roomsAvailable: false });
   assert.equal(VL.mode(), 'landing'); assert.ok(VL.$('#pickVoice svg'), 'voice card has a pictogram'); assert.match(VL.text('#pickVoice'), /I lost my voice/);
@@ -243,6 +247,10 @@ try {
   assert.ok(VL.$$('#vTiles .vlabel').some(e => e.textContent === 'جی ہاں')); VL.click('#vTiles [data-id=pain]'); assert.equal(VL.spoken.at(-1), 'مجھے درد ہے۔'); assert.equal(VL.$('#vSaid').lang, 'ur');
   log('Urdu: labels, speech, lang and right-to-left all switch');
   assert.deepEqual(apiCalls, [], 'voice mode talked to the server: ' + apiCalls); log('no request to any server while talking (no AI, no database)');
+  assert.ok(!VL.visible('#vNet'), 'no offline notice while online');
+  Object.defineProperty(VL.w.navigator, 'onLine', { value: false, configurable: true }); VL.w.dispatchEvent(new VL.w.Event('offline')); assert.ok(VL.visible('#vNet')); assert.match(VL.text('#vNet'), /No internet\. Tap buttons still speak|انٹرنیٹ نہیں/);
+  VL.click('#vTiles [data-id=yes]'); assert.equal(VL.spoken.at(-1), 'جی ہاں۔'); Object.defineProperty(VL.w.navigator, 'onLine', { value: true, configurable: true }); VL.w.dispatchEvent(new VL.w.Event('online')); assert.ok(!VL.visible('#vNet'));
+  log('offline notice appears, taps still speak, notice goes away when back online');
   VL.click('#vBack'); assert.equal(VL.mode(), 'landing'); log('Back returns to the landing page');
 
   console.log('Voice-loss mode with a staff phone');

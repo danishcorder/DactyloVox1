@@ -573,6 +573,7 @@ export async function initRooms(B, health = {}) {
   $('#joinForm').onsubmit = e => { e.preventDefault(); unlockAudio(); joinRoom($('#joinCode').value); };
   $('#resumeBtn').onclick = () => { const s = loadSession(); if (s) resumeRoom(s); };
   $('#soloBtn').onclick = () => show('solo');
+  $('#todayBtn').onclick = () => openSheet('shToday');
   voice = initVoice({ $, $$, t, lang: () => S.lang, setLang, speak, toast, toLanding: () => { show('landing'); renderResume(); },
     canConnect: () => !!health.rooms, send: (kind, text) => !!(S.client && S.role === 'signer' && S.mode === 'voice' && sendOwn(kind, text)),
     connect: connectStaff, disconnect: disconnectStaff });

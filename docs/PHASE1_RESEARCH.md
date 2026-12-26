@@ -124,3 +124,17 @@ Checked against the code in this branch, not the README.
 - Offline behaviour, pricing and privacy of PSL, ConnectHear and Hand Talk beyond store labels (NV).
 - Whether any app in the set was designed or tested with Deaf signers (only Hand Talk and PSL material hints at team make-up; none documents a test).
 - Whether LetsTalkSign still does sign recognition today.
+
+## 9. Which researched idea was adopted, and where it came from (Step B)
+
+| Idea (section 5 #) | Source | Done | Where |
+|---|---|---|---|
+| #1 Typed text and saved phrases for people who cannot speak | Nagish listing (P) | Yes (Step A) | `public/voice.mjs`, `voice-ui.js` |
+| #5 Medical phrase classes first (pain, help, breathing, medicine, doctor) | arXiv 2411.13597 class list (P) | Yes (Step A) | `TILES` / `PHRASES` in `public/voice.mjs` |
+| #7 Fixed phrases are never rewritten by a model | Hand Talk method (CACM, P) | Yes (Step A) | `voice.mjs` has no network code; tested |
+| #2 "What works today" list before first use | Signer AI listing tip to read the supported gestures first (P) | Yes (Step B) | landing link, `#shToday`, `strings.mjs` `today_*` |
+| #10 Honest note on who tested it | CACM / NAD quotes (P) | Yes (Step B) | line 4 of `#shToday`: not tested with or approved by Deaf people or medical staff |
+| #4 Weak-connection notice | ConnectHear update notes (P) | Partly (Step B) | voice screen shows "No internet" notice; staff-offline warning (Step A). Room screens already had Reconnecting. |
+| #3 Practice mode for the hearing / staff side | Nagish demo calls (P) | **Not done** | Medium effort; deferred. |
+| #6 Per-sign confusion reporting | arXiv 2411.13597 (P) | **Planned** | Step F (`tools/eval_signs.py`) |
+| #9 Request-a-sign form | PSL site (P) | **Planned** | Step F, with consent |

@@ -82,3 +82,4 @@
 .vsos{margin:6px 0 0;font-size:.9rem;text-align:center}
 .vmain{padding-bottom:16px}
 .vtile{align-items:center;justify-content:center}.vtile .ico{display:flex}
+.todaylist{padding-inline-start:1.2rem;display:flex;flex-direction:column;gap:12px;font-size:1.1rem;line-height:1.4}

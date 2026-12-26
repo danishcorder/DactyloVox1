@@ -176,6 +176,10 @@ export function initVoice(B) {
     e.preventDefault(); setTab(tabs[(n + tabs.length) % tabs.length].dataset.tab, true);
   });
 
+  // ------------------------------------------------------------------ connection notice (tap buttons keep working offline)
+  const net = () => { $('#vNet').hidden = navigator.onLine !== false; };
+  window.addEventListener('online', net); window.addEventListener('offline', net);
+
   // ------------------------------------------------------------------ language, back, render
   $('#vEn').onclick = () => setLang('en'); $('#vUr').onclick = () => setLang('ur');
   $('#vBack').onclick = () => { window.speechSynthesis?.cancel?.(); toLanding(); };
@@ -183,7 +187,7 @@ export function initVoice(B) {
     renderTiles(); renderPain(); renderChips(); renderList(); renderEditUI(); setTab(tab, false);
     const said = $('#vSaid'); if (!last) { said.textContent = t('voice_nothing'); said.classList.add('empty'); }
     else { said.lang = lang(); }
-    renderLink();
+    renderLink(); net();
     $$('#voice .seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang())));
   }
   return { render, status, peer, open() { last = null; seen = 'none'; $('#vSays').hidden = true; pain = { level: null, part: null }; render(); $('#vTiles button')?.focus(); }, state: () => state, last: () => last };
