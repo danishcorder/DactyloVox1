@@ -66,8 +66,7 @@ LIMITS = {  # bucket -> (env var, default per minute)
 }
 
 
-def client_ip(request: Request) -> str:
-    return (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+from backend.netutil import client_ip  # noqa: E402  (trusted client IP: see netutil.py)
 
 
 def limit(bucket: str, by: str = "token"):

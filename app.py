@@ -16,9 +16,24 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend import llm, rooms_api
+from backend import llm, rooms_api, security
+from backend.netutil import client_ip
 
-app = FastAPI(title="DactyloVox", version="3.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
+# API docs are closed in production (they list every endpoint for free); set ENABLE_DOCS=1 locally if you want them
+_docs = os.environ.get("ENABLE_DOCS") == "1" and not os.environ.get("VERCEL")
+app = FastAPI(title="DactyloVox", version="3.0", docs_url="/api/docs" if _docs else None, redoc_url=None,
+              openapi_url="/api/openapi.json" if _docs else None)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    for k, v in security.headers(os.environ.get("CSP_REPORT_ONLY") == "1").items():
+        resp.headers.setdefault(k, v)
+    if "Cache-Control" not in resp.headers and request.url.path.startswith("/api/"):
+        resp.headers["Cache-Control"] = "no-store"  # room messages and health must never be cached
+    return resp
+
 
 # ---- tiny best-effort abuse guard (per warm instance) so a public demo can't burn the Groq quota ----
 _hits = defaultdict(deque)
@@ -26,7 +41,7 @@ LIMIT, WINDOW = int(os.environ.get("RATE_LIMIT_PER_MIN", "45")), 60
 
 
 def limiter(request: Request):
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "?")).split(",")[0].strip()
+    ip = client_ip(request)
     q, now = _hits[ip], time.time()
     while q and now - q[0] > WINDOW:
         q.popleft()
