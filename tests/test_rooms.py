@@ -1,6 +1,6 @@
 """Rooms API tests. Run against the in-memory fake repo; set TEST_DATABASE_URL (use a Neon branch!) to run
 the very same tests against the real PgRepo as well."""
-import os, re, sys
+import os, re, sys, time
 from pathlib import Path
 
 import pytest
@@ -12,7 +12,7 @@ os.environ.pop("VERCEL", None)
 from fastapi.testclient import TestClient
 
 import app as appmod
-from backend import rooms, rooms_api
+from backend import rooms, rooms_api, budget
 from backend.rooms import MemoryRepo, PgRepo
 
 PG_URL = os.environ.get("TEST_DATABASE_URL")
@@ -42,11 +42,11 @@ def c(repo, monkeypatch):
     for env, _ in rooms_api.LIMITS.values():
         monkeypatch.delenv(env, raising=False)
     monkeypatch.delenv("CRON_SECRET", raising=False)
-    rooms_api._hits.clear()
+    rooms_api._hits.clear(); budget.reset()
     appmod.app.dependency_overrides[rooms_api.get_repo] = lambda: repo
     yield TestClient(appmod.app)
     appmod.app.dependency_overrides.clear()
-    rooms_api._hits.clear()
+    rooms_api._hits.clear(); budget.reset()
 
 
 def H(tok): return {"X-Member-Token": tok}
@@ -54,9 +54,13 @@ def cid(n="a"): return f"cid-{n}-{os.urandom(4).hex()}"
 def new_room(c, role="signer", lang="en"):
     r = c.post("/api/rooms", json={"role": role, "lang": lang}); assert r.status_code == 200, r.text
     return r.json()
-def pair(c, creator="signer"):
+def decide(c, room, accept=True):
+    return c.post(f"/api/rooms/{room['code']}/decision", headers=H(room["token"]), json={"accept": accept})
+def pair(c, creator="signer", approve=True):
     a = new_room(c, creator)
     b = c.post(f"/api/rooms/{a['code']}/join", json={}).json()
+    if approve:
+        assert decide(c, a, True).json() == {"result": "accepted"}
     return a, b
 def say(c, room, kind, text, n="a", **kw):
     return c.post(f"/api/rooms/{room['code']}/messages", headers=H(room["token"]),
@@ -249,7 +253,7 @@ def test_text_is_stored_and_returned_as_plain_text(c):
 
 def test_frontend_never_assigns_message_text_to_innerhtml():
     """Every innerHTML assignment in the room UI must be marked /*static*/ (icons and fixed markup only)."""
-    for f in ("room-ui.js", "roomclient.mjs", "strings.mjs"):
+    for f in ("room-ui.js", "roomclient.mjs", "strings.mjs", "voice-ui.js", "voice.mjs"):
         src = (ROOT / "public" / f).read_text(encoding="utf-8")
         for n, line in enumerate(src.splitlines(), 1):
             if re.search(r"innerHTML|insertAdjacentHTML|outerHTML|document\.write", line):
@@ -338,7 +342,7 @@ def test_database_down_is_a_503_not_a_crash():
         def create_room(self, *a, **k): raise ConnectionError("db down")
         def poll(self, *a, **k): raise TimeoutError("db down")
     appmod.app.dependency_overrides[rooms_api.get_repo] = lambda: Down()
-    cl = TestClient(appmod.app); rooms_api._hits.clear()
+    cl = TestClient(appmod.app); rooms_api._hits.clear(); budget.reset()
     assert cl.post("/api/rooms", json={}).json()["detail"] == "db_unavailable"
     assert cl.get("/api/rooms/ABCDEF/poll", headers=H("x" * 20)).status_code == 503
     assert rooms_api.rooms_available(force=True) is False and cl.get("/api/health").json()["rooms"] is False
@@ -370,3 +374,102 @@ def test_migrations_match_the_specified_schema():
                    "primary key(room_code, role)", "create index on messages(room_code, id)"]:
         assert needle in sql, needle
     assert (ROOT / "migrations" / "002_receipts.sql").exists() and "supabase" not in sql
+
+
+# ---------------------------------------------------------------- voice-loss mode: board + pain kinds
+def test_board_and_pain_kinds_only_for_the_person_who_cannot_speak(c):
+    a, b = pair(c, "signer")
+    for kind in ("board", "pain"):
+        assert say(c, a, kind, "I need the nurse").status_code == 200
+        r = say(c, b, kind, "I need the nurse")           # staff (hearing role) may not post them
+        assert r.status_code == 403 and r.json()["detail"] == "kind_not_allowed"
+    got = [m["kind"] for m in poll(c, b)["messages"]]
+    assert got == ["board", "pain"]
+
+
+def test_board_and_pain_are_plain_text_and_length_limited(c):
+    a, _ = pair(c)
+    assert say(c, a, "pain", "x" * 400).status_code == 200
+    assert say(c, a, "pain", "x" * 401).status_code == 422
+    assert say(c, a, "board", "   ").status_code == 422
+
+
+def test_migration_003_allows_the_new_kinds_and_matches_the_code():
+    sql = (ROOT / "migrations" / "003_board_kinds.sql").read_text().lower()
+    assert "'board'" in sql and "'pain'" in sql and "drop constraint if exists messages_kind_check" in sql
+    assert set(rooms.KINDS) == {"sentence", "word", "caption", "reply", "sos", "ack", "board", "pain"}
+    for k in rooms.KINDS:
+        assert f"'{k}'" in sql
+
+
+# ---------------------------------------------------------------- join approval (C3) and purge (C4)
+def test_joiner_is_pending_until_the_opener_accepts(c):
+    a, b = pair(c, approve=False)
+    assert b["status"] == "pending"
+    # pending: may poll (and sees nothing), may not talk, may not decide, cannot reach the other side
+    pb = poll(c, b); assert (pb["status"], pb["messages"], pb["live"], pb["peer_online"]) == ("pending", [], {}, False)
+    assert say(c, a, "sentence", "secret before approval").status_code == 200
+    assert poll(c, b)["messages"] == [], "a pending joiner must not read anything"
+    r = say(c, b, "caption", "hello"); assert r.status_code == 403 and r.json()["detail"] == "pending_approval"
+    assert c.put(f"/api/rooms/{a['code']}/live", headers=H(b["token"]), json={"text": "x"}).status_code == 403
+    assert decide(c, b, True).status_code == 403
+    assert c.delete(f"/api/rooms/{a['code']}", headers=H(b["token"])).status_code == 403
+    pa = poll(c, a); assert pa["pending_join"] is True and pa["peer_online"] is False
+    assert decide(c, a, True).json() == {"result": "accepted"}
+    assert poll(c, a)["pending_join"] is False
+    assert say(c, b, "caption", "hello").status_code == 200
+    assert [m["text"] for m in poll(c, b)["messages"]] == ["secret before approval", "hello"]
+
+
+def test_rejected_joiner_is_locked_out_and_the_seat_is_free_again(c):
+    a, b = pair(c, approve=False)
+    assert decide(c, a, False).json() == {"result": "rejected"}
+    r = c.get(f"/api/rooms/{a['code']}/poll", headers=H(b["token"])); assert r.status_code == 403 and r.json()["detail"] == "rejected"
+    assert say(c, b, "caption", "let me in").status_code == 403
+    b2 = c.post(f"/api/rooms/{a['code']}/join", json={}).json()           # a rejected person does not block the room
+    assert b2["status"] == "pending" and decide(c, a, True).status_code == 200
+    assert say(c, b2, "caption", "hi").status_code == 200
+    assert say(c, b, "caption", "still blocked").status_code == 403
+
+
+def test_second_pending_joiner_cannot_queue_up_and_nothing_to_decide_is_404(c):
+    a, b = pair(c, approve=False)
+    assert c.post(f"/api/rooms/{a['code']}/join", json={}).status_code == 409   # room_full: pending counts as a seat
+    assert decide(c, a, True).status_code == 200
+    r = decide(c, a, True); assert r.status_code == 404 and r.json()["detail"] == "no_pending"
+
+
+def test_pending_joiner_can_cancel_and_an_empty_room_needs_no_approval(c):
+    a, b = pair(c, approve=False)
+    assert c.post(f"/api/rooms/{a['code']}/leave", headers=H(b["token"])).status_code in (200, 204)
+    assert poll(c, a)["pending_join"] is False
+    assert c.post(f"/api/rooms/{a['code']}/join", json={}).json()["status"] == "pending"
+
+
+def test_unknown_token_cannot_decide(c):
+    a, b = pair(c, approve=False)
+    assert c.post(f"/api/rooms/{a['code']}/decision", headers=H("x" * 40), json={"accept": True}).status_code == 401
+    assert c.post(f"/api/rooms/{a['code']}/decision", headers=H(a["token"]), json={"accept": True, "role": "signer"}).status_code == 422
+
+
+def test_expired_rooms_are_purged_on_join_and_on_poll():
+    repo = rooms.MemoryRepo(); appmod.app.dependency_overrides[rooms_api.get_repo] = lambda: repo; cl = TestClient(appmod.app)
+    try:
+        budget.reset(); rooms_api._hits.clear(); rooms_api._purge["at"] = 0.0
+        a = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(a["code"])
+        old = cl.post("/api/rooms", json={"role": "hearing", "lang": "en"}).json()      # create purges the expired one
+        assert a["code"] not in repo.rooms
+        x = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(x["code"])
+        cl.post(f"/api/rooms/{old['code']}/join", json={}); assert x["code"] not in repo.rooms, "join purges"
+        y = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(y["code"])
+        rooms_api._purge["at"] = time.time() - 120
+        assert cl.get(f"/api/rooms/{old['code']}/poll", headers=H(old["token"])).status_code == 200; assert y["code"] not in repo.rooms, "poll purges (throttled)"
+        z = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(z["code"])
+        cl.get(f"/api/rooms/{old['code']}/poll", headers=H(old["token"])); assert z["code"] in repo.rooms, "poll purge is throttled to once a minute"
+    finally:
+        appmod.app.dependency_overrides.clear()
+
+
+def test_migration_005_matches_the_code():
+    sql = (ROOT / "migrations" / "005_member_status.sql").read_text().lower()
+    assert "'active','pending','rejected'" in sql and "default 'active'" in sql

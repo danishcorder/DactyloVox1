@@ -5,10 +5,12 @@ import { RoomClient, loadSession, saveSession, clearSession } from './roomclient
 import { makeT, LANG_DIR } from './strings.mjs';
 import { setIcon, paintIcons } from './icons.mjs';
 import { handHint, lightHint, meanLuma } from './hints.mjs';
+import { initVoice } from './voice-ui.js';
+import { staffInfo, painRows } from './voice.mjs';
 
 const LSK = { lang: 'dactylovox.ui.lang', plain: 'dactylovox.ui.plain', cap: 'dactylovox.cap', size: 'dactylovox.hsize', speak: 'dactylovox.speak', tour: 'dactylovox.tour.v1.', coach: 'dactylovox.coach.v1' };
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
-const DISPLAY = new Set(['sentence', 'reply', 'caption']); // kinds shown as chat bubbles
+const DISPLAY = new Set(['sentence', 'reply', 'caption', 'board', 'pain']); // kinds shown as chat bubbles
 const QUICK = [['yes', 'check'], ['no', 'x'], ['wait', 'clock'], ['repeat', 'repeat'], ['slower', 'slow'], ['write', 'edit'], ['deaf', 'deaf']];
 const TOUR = { signer: [['hand', 'camera'], ['check', 'send'], ['speech', 'eye']], hearing: [['mic', 'keyboard'], ['check', 'send'], ['hand', 'speech']] };
 const HINTS = { nohand: ['hand', 'hint_nohand'], ok: ['check', 'hint_ok'], closer: ['near', 'hint_closer'], farther: ['far', 'hint_farther'], center: ['center', 'hint_center'], dark: ['moon', 'hint_dark'], bright: ['sun', 'hint_bright'], off: ['camera', 'camera_off'] };
@@ -23,6 +25,7 @@ export async function initRooms(B, health = {}) {
     draft: [], wid: 0, lastHeard: '', sos: null, pend: '', mic: null, lastFlash: 0, seenAt: 0, lastWordAt: 0, hand: 'nohand', luma: NaN, hintKey: '',
     tourStep: 0, tourRole: 'signer', afterShare: null,
   };
+  let voice = null; // voice-loss mode (see voice-ui.js); created after show() exists
   const t = makeT(() => S.lang, () => S.plain);
   const RM = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const vib = p => { try { navigator.vibrate?.(p); } catch (e) { /* unsupported */ } };
@@ -40,7 +43,7 @@ export async function initRooms(B, health = {}) {
     $$('[data-i18n-ph]').forEach(e => e.setAttribute('placeholder', t(e.dataset.i18nPh)));
     $$('.seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === S.lang)));
     if ($('#mPlain')) $('#mPlain').checked = S.plain;
-    renderQuick(); renderDraft(); renderStatus(); renderReceipt(); renderEmpty(); renderSos(); updateHint(true); micUI(); renderResume();
+    renderQuick(); renderDraft(); renderStatus(); renderReceipt(); renderEmpty(); renderSos(); updateHint(true); micUI(); renderResume(); voice?.render();
     if (S.sheet && S.sheet.id === 'tour') renderTour();
   }
   function setLang(l) {
@@ -64,7 +67,7 @@ export async function initRooms(B, health = {}) {
   }
   function show(mode) {
     S.mode = mode; document.body.dataset.mode = mode;
-    ['landing', 'welcome', 'signer', 'hearing'].forEach(id => { $('#' + id).hidden = id !== mode; });
+    ['landing', 'welcome', 'signer', 'hearing', 'voice'].forEach(id => { $('#' + id).hidden = id !== mode; });
     moveStage(mode === 'signer');
     setDoc(mode === 'solo' ? 'en' : S.lang);
     if (mode === 'signer') {
@@ -126,6 +129,7 @@ export async function initRooms(B, health = {}) {
     return 'online';
   }
   function renderStatus() {
+    voice?.status({ connected: !!(S.client && S.role === 'signer' && S.mode === 'voice'), peerOnline: S.peerOnline });
     if (!S.role) return;
     const c = S.conn === 'reconnecting', cs = $(P('Conn'));
     cs.className = 'stat ' + (c ? 'bad' : 'good'); setIcon(cs.querySelector('.ico'), c ? 'wifioff' : 'wifi'); $(P('ConnTxt')).textContent = t(c ? 'conn_retry' : 'conn_ok');
@@ -144,10 +148,20 @@ export async function initRooms(B, health = {}) {
     e.textContent = t('log_empty_' + S.role);
   }
   function bubble(m, mine) {
-    const d = mk('div', 'bub ' + (mine ? 'mine' : 'theirs') + ' r-' + m.role); d.dataset.cid = m.client_id;
-    const who = mk('div', 'who'); who.append(ico(m.role === 'signer' ? 'hand' : 'speech'), mk('span', null, t('who_' + m.role) + (mine ? ' ' + t('you') : '')));
+    const vk = m.kind === 'board' || m.kind === 'pain', info = vk ? staffInfo(m.kind, m.text) : null;
+    const d = mk('div', 'bub ' + (mine ? 'mine' : 'theirs') + ' r-' + m.role + (vk ? ' k-voice' : '') + (m.kind === 'pain' ? ' k-pain' : '') + (info?.critical ? ' k-crit' : '')); d.dataset.cid = m.client_id;
+    const who = mk('div', 'who'); who.append(ico(vk ? 'pain' : m.role === 'signer' ? 'hand' : 'speech'), mk('span', null, vk ? t('voice_who') : t('who_' + m.role) + (mine ? ' ' + t('you') : '')));
     const p = mk('p', 'txt', m.text); p.dir = 'auto'; p.lang = m.lang || 'en'; // textContent: received text is never parsed as HTML
-    d.append(who, p); return d;
+    d.append(who, p);
+    if (vk && !mine && S.role === 'hearing') { const b = mk('button', 'ackbtn primary', t('voice_ack_btn')); b.type = 'button'; b.onclick = () => ackMessage(m.client_id); d.append(b); }
+    return d;
+  }
+  // staff acknowledges a patient message: one ack message, the bubble shows it, a pending alert for it closes
+  function ackMessage(cid) {
+    const e = S.entries.get(cid); if (!e || e.acked) return; e.acked = true;
+    S.client?.send('ack', t('voice_ack_text'), S.lang);
+    if (e.el) { e.el.classList.add('acked'); e.el.querySelector('.ackbtn')?.replaceWith(mk('span', 'ackdone', '✓ ' + t('voice_acknowledged'))); }
+    if (S.alertMsg === cid) { S.alertMsg = null; $('#hSosView').hidden = true; stopSiren(); }
   }
   S.stick = true;
   const stickBottom = () => { if (!S.role || !S.stick) return; const l = logEl(); requestAnimationFrame(() => { l.scrollTop = l.scrollHeight; }); };
@@ -190,9 +204,22 @@ export async function initRooms(B, health = {}) {
     const e = S.entries.get(msg.client_id); if (e) { e.id = msg.id; e.status = msg.status; renderReceipt(); }
     if (S.sos && S.sos.cid === msg.client_id && msg.id) S.sos.id = msg.id;
   }
-  function onEnded() { if (S.role) leaveToLanding(t('t_ended')); }
+  function onEnded(code) { $('#waitApprove').hidden = true; if (S.role) leaveToLanding(t(code === 'rejected' ? 't_rejected' : 't_ended')); }
+  // join approval: the joiner waits behind an overlay, the opener gets an Accept / Reject prompt that cannot be dismissed by accident
+  function askJoin() { vib(VIB.msg); beepOnce(); openSheet('shJoin'); }
+  async function decideJoin(accept) {
+    S.decidedAt = Date.now();
+    try { await S.client.decide(accept); } catch (e) { toast(errText(e)); }
+    const after = S.afterShare; S.afterShare = null; closeSheet();
+    if (accept) after?.(); else openShare(after); // accepted: carry on with the first-run tour; rejected: show the invite again for the next person
+  }
+  $('#jnAccept').onclick = () => decideJoin(true); $('#jnReject').onclick = () => decideJoin(false);
+  $('#waitCancel').onclick = async () => { try { await S.client?.leave(); } catch (e) { /* ignore */ } $('#waitApprove').hidden = true; leaveToLanding(''); };
   function onPoll(r, { initial }) {
     if (!S.role || !S.client) return;
+    if (r.status === 'pending') { $('#waitApprove').hidden = false; return; }       // not accepted yet: nothing else may happen
+    $('#waitApprove').hidden = true;
+    if (r.pending_join) { if ($('#shJoin').hidden && Date.now() - (S.decidedAt || 0) > 2500) askJoin(); } else if (!$('#shJoin').hidden) closeSheet();
     const was = S.peerOnline;
     S.peerOnline = !!r.peer_online; if (S.peerOnline) S.peerEver = true; S.cursor = r.peer_cursor || S.cursor; S.live = r.live || {};
     if (!S.live[peerRole()]) S.ignoreLive[peerRole()] = null;
@@ -210,6 +237,7 @@ export async function initRooms(B, health = {}) {
       if (known) { known.id = m.id; if (known.status !== 'failed') known.status = 'sent'; continue; }
       if (DISPLAY.has(m.kind)) addEntry({ ...m, status: 'sent' }, mine);
       if (initial || mine) { if (initial && !mine && m.kind === 'caption') S.lastHeard = m.text; continue; }
+      if (S.role === 'signer' && S.mode === 'voice') { voice?.peer(m); continue; } // voice-loss patient: never calls the AI suggestion service
       if (S.role === 'signer') {
         if (m.kind === 'caption') { S.lastHeard = m.text; S.ignoreLive.hearing = S.live.hearing || null; signerAlert('msg', t('al_msg'), 'speech'); suggest(m.text); }
         if (m.kind === 'ack') sosAcked();
@@ -221,6 +249,7 @@ export async function initRooms(B, health = {}) {
           if (S.speakOn) speak(m.text, m.lang || S.lang);
         }
         if (m.kind === 'sos') showSosAlert(m);
+        if (m.kind === 'board' || m.kind === 'pain') staffAlert(m);
       }
     }
     if (initial) { // resumed: restore pending SOS state without replaying sounds
@@ -404,9 +433,21 @@ export async function initRooms(B, health = {}) {
   }
   function stopSiren() { clearInterval(S.siren); S.siren = null; vib(0); }
   function showSosAlert(m) {
+    S.alertMsg = null; $('#hSosTitle').textContent = t('sos_title'); $('#hHelping').textContent = t('im_helping');
     $('#hSosText').textContent = t('sos_incoming'); $('#hSosView').hidden = false; startSiren(); $('#hHelping').focus();
   }
-  $('#hHelping').onclick = () => { $('#hSosView').hidden = true; stopSiren(); S.client?.send('ack', t('helping_text'), S.lang); };
+  function beepOnce() { try { const ac = S.ac; if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = 660; g.gain.value = .25; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .2); } catch (e) { /* no audio */ } }
+  // a patient message arrived on the staff phone: visual + sound + vibration; critical ones take over the screen until acknowledged
+  function staffAlert(m) {
+    const info = staffInfo(m.kind, m.text); flash(); hearingCue(); beepOnce(); vib(info.critical ? VIB.sos : VIB.msg);
+    if (!info.critical) return;
+    S.alertMsg = m.client_id; $('#hSosTitle').textContent = t('voice_alert_title'); $('#hSosText').textContent = m.text; $('#hHelping').textContent = t('voice_ack_btn');
+    $('#hSosView').hidden = false; startSiren(); $('#hHelping').focus();
+  }
+  $('#hHelping').onclick = () => {
+    const id = S.alertMsg; S.alertMsg = null; $('#hSosView').hidden = true; stopSiren();
+    if (id) ackMessage(id); else S.client?.send('ack', t('helping_text'), S.lang);
+  };
 
   // ================================================================== menu, share, tour
   const prefs = {
@@ -432,6 +473,25 @@ export async function initRooms(B, health = {}) {
   $('#mTour').onclick = () => { closeSheet(); openTour(S.role); };
   ['#sTourBtn', '#hTourBtn'].forEach(s => { $(s).onclick = () => openTour(S.role); });
   $('#mInvite').onclick = () => openShare();
+  // printable pain summary: built with textContent into #printArea, shown only by the print stylesheet
+  $('#mPrint').onclick = () => {
+    const rows = painRows(S.entries.values()), box = $('#printArea'), staff = S.role === 'hearing', loc = S.lang === 'ur' ? 'ur-PK' : 'en-GB';
+    box.replaceChildren(); box.lang = S.lang; box.dir = LANG_DIR[S.lang] || 'ltr';
+    box.append(mk('h1', null, t('print_title')), mk('p', null, t('print_now') + ' ' + new Date().toLocaleString(loc)));
+    if (!rows.length) box.append(mk('p', null, t('print_none')));
+    else {
+      const tb = mk('table'), hd = mk('tr'); for (const k of ['print_time', 'print_level', 'print_said', 'print_ack']) hd.append(mk('th', null, t(k))); tb.append(hd);
+      for (const r of rows) {
+        const tr = mk('tr'); tr.append(mk('td', null, r.at ? new Date(r.at).toLocaleString(loc) : '–'), mk('td', null, r.level == null ? '–' : String(r.level) + (r.critical ? ' !' : '')), mk('td', null, r.text),
+          mk('td', null, staff ? t(r.acked ? 'print_yes' : 'print_no') : t('print_na')));
+        tb.append(tr);
+      }
+      box.append(tb);
+    }
+    box.append(mk('p', 'pnote', t('safety')), mk('p', 'pnote', t('print_note')));
+    closeSheet(); setTimeout(() => window.print?.(), 50);
+  };
+
   $('#mDelete').onclick = async () => {
     if (!await confirmDlg(t('confirm_delete'), t('delete_yes'))) return;
     try { await S.client.destroy(); } catch (e) { /* peer may already have deleted it */ }
@@ -518,13 +578,31 @@ export async function initRooms(B, health = {}) {
   }
   $('#wStart').onclick = () => { unlockAudio(); enterRole(S.welcomeRole); };
   function resumeRoom(s) {
-    const c = makeClient(); c.resume(s); S.client = c; enterRole(s.role);
+    const c = makeClient(); c.resume(s); S.client = c;
+    if (s.voice && s.role === 'signer') { S.role = 'signer'; show('voice'); voice.open(); c.start(); renderStatus(); } else enterRole(s.role);
   }
   $('#pickSigner').onclick = () => createRoom('signer');
   $('#pickHearing').onclick = () => createRoom('hearing');
   $('#joinForm').onsubmit = e => { e.preventDefault(); unlockAudio(); joinRoom($('#joinCode').value); };
   $('#resumeBtn').onclick = () => { const s = loadSession(); if (s) resumeRoom(s); };
   $('#soloBtn').onclick = () => show('solo');
+  $('#todayBtn').onclick = () => openSheet('shToday');
+  voice = initVoice({ $, $$, t, lang: () => S.lang, setLang, speak, toast, toLanding: () => { show('landing'); renderResume(); },
+    canConnect: () => !!health.rooms, send: (kind, text) => !!(S.client && S.role === 'signer' && S.mode === 'voice' && sendOwn(kind, text)),
+    connect: connectStaff, disconnect: disconnectStaff });
+  async function connectStaff() { // the person who cannot speak opens a room; the staff phone joins with the code or QR
+    unlockAudio();
+    try {
+      const c = makeClient(); const s = await c.create('signer', S.lang); S.client = c; S.role = 'signer'; saveSession({ ...s, at: Date.now(), voice: true });
+      history.replaceState(null, '', location.pathname); c.start(); renderStatus(); openShare();
+    } catch (e) { toast(errText(e)); }
+  }
+  async function disconnectStaff() {
+    if (!await confirmDlg(t('confirm_leave'), t('leave_yes'))) return;
+    try { await S.client.leave(); } catch (e) { /* ignore */ }
+    clearSession(); resetRoomState(); voice.status({ connected: false, peerOnline: false, ever: false });
+  }
+  $('#pickVoice').onclick = () => { unlockAudio(); show('voice'); voice.open(); };
   $('#uiEn').onclick = () => setLang('en'); $('#uiUr').onclick = () => setLang('ur');
 
   // ------------------------------------------------------------------ boot decision

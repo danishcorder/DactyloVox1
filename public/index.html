@@ -7,8 +7,9 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101830'/%3E%3Cpath d='M20 44V26m8 18V16m8 28V18m8 26V24M16 36l-2-6' stroke='%234fd1ff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/rooms.css">
+<link rel="stylesheet" href="/voice.css">
 </head><body data-mode="boot">
-<script>document.body.dataset.mode=/[?&]solo=1/.test(location.search)?"solo":"boot";setTimeout(function(){if(document.body.dataset.mode==="boot")document.body.dataset.mode="solo"},5000)</script>
+<script src="/boot.js"></script>
 <div class="aurora" aria-hidden="true"></div>
 <div id="solo">
 <header class="top">
@@ -143,6 +144,7 @@
     <div class="rolecards">
       <button type="button" id="pickSigner" class="rolecard signer"><span class="pict" data-icon="hand"></span><b data-i18n="role_signer_big"></b><small data-i18n="role_signer_sub"></small></button>
       <button type="button" id="pickHearing" class="rolecard hearing"><span class="pict" data-icon="speech"></span><b data-i18n="role_hearing_big"></b><small data-i18n="role_hearing_sub"></small></button>
+      <button type="button" id="pickVoice" class="rolecard voice"><span class="pict" data-icon="pain"></span><b data-i18n="voice_card_big"></b><small data-i18n="voice_card_sub"></small></button>
     </div>
     <button type="button" id="resumeBtn" class="sec big" hidden></button>
     <form id="joinForm" class="joinrow" autocomplete="off">
@@ -154,10 +156,69 @@
     <div class="lfoot">
       <div class="seg" role="group" aria-label="Language"><button type="button" id="uiEn" data-l="en">English</button><button type="button" id="uiUr" data-l="ur" lang="ur">اردو</button></div>
       <button type="button" id="soloBtn" class="linkbtn" data-i18n="use_alone"></button>
+      <button type="button" id="todayBtn" class="linkbtn" data-i18n="today_btn"></button>
     </div>
     <p class="safety" role="note" data-i18n="safety"></p>
     <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
   </div>
+</div>
+
+
+<!-- ============ VOICE-LOSS mode: tap to talk, no camera, no AI ============ -->
+<div id="voice" class="vapp" hidden>
+  <div class="rbar vbar">
+    <button type="button" id="vBack" class="rb" data-i18n="back"></button>
+    <h1 class="vtitle" data-i18n="voice_title"></h1><span class="grow"></span>
+    <div class="seg" role="group" data-i18n-aria="voice_lang_aria"><button type="button" id="vEn" data-l="en">English</button><button type="button" id="vUr" data-l="ur" lang="ur">اردو</button></div>
+  </div>
+  <main class="vmain">
+    <section class="vsaid" aria-labelledby="vSaidH"><h2 id="vSaidH" class="vh" data-i18n="voice_said"></h2><p id="vSaid" class="vsaid-text empty" role="status" aria-live="polite" dir="auto"></p></section>
+    <div class="vstaff"><button type="button" id="vStaffBtn" class="sec big"></button><span id="vStaffTxt" class="vstafftxt" role="status"></span></div>
+    <p id="vNet" class="vseen offline" role="status" hidden data-i18n="voice_offline"></p>
+    <p id="vSeen" class="vseen" role="status" aria-live="polite" hidden></p>
+    <section id="vSays" class="vsays" aria-live="assertive" hidden><h2 data-i18n="voice_staff_says"></h2><p id="vSaysText" dir="auto"></p></section>
+    <div id="vp-quick" class="vpanel" role="tabpanel" aria-labelledby="vt-quick">
+      <div id="vTiles" class="vtiles"></div>
+      <form id="vTypeForm" class="vtype" autocomplete="off">
+        <label for="vType" data-i18n="voice_type_label"></label>
+        <div class="row"><input id="vType" type="text" maxlength="120" enterkeyhint="send" dir="auto"><button type="submit" class="primary big" data-i18n="voice_speak"></button></div>
+        <small class="mut" data-i18n="voice_typed_note"></small>
+      </form>
+    </div>
+    <div id="vp-pain" class="vpanel" role="tabpanel" aria-labelledby="vt-pain" hidden>
+      <h2 class="vq" id="vLevelH" data-i18n="pain_level"></h2>
+      <div id="vLevels" class="vlevels" role="group" aria-labelledby="vLevelH"></div>
+      <h2 class="vq" id="vPartH" data-i18n="pain_where"></h2>
+      <div id="vParts" class="vparts" role="group" aria-labelledby="vPartH"></div>
+      <div class="vpreview"><small class="mut" data-i18n="pain_preview"></small><p id="vPainText" class="vpaintext" dir="auto" aria-live="polite"></p>
+        <button type="button" id="vPainSay" class="primary big"><span data-i18n="pain_say"></span></button></div>
+      <p class="mut vnote" data-i18n="pain_note"></p>
+    </div>
+    <div id="vp-board" class="vpanel" role="tabpanel" aria-labelledby="vt-board" hidden>
+      <div id="vChips" class="vchips" role="group" data-i18n-aria="voice_cats_aria"></div>
+      <div id="vList" class="vlist"></div>
+      <div class="vedit">
+        <button type="button" id="vEditBtn" class="sec big" aria-pressed="false"></button>
+        <form id="vAddForm" class="vadd" autocomplete="off" hidden>
+          <label for="vAddText" id="vAddLabel" data-i18n="voice_add_label"></label>
+          <input id="vAddText" type="text" maxlength="120" dir="auto">
+          <label for="vAddCat" data-i18n="voice_cat_label"></label><select id="vAddCat"></select>
+          <div class="row"><button type="submit" id="vAddGo" class="primary big"></button><button type="button" id="vAddCancel" class="sec big" data-i18n="voice_cancel"></button></div>
+        </form>
+        <button type="button" id="vRestore" class="linkbtn" data-i18n="voice_restore" hidden></button>
+        <p class="mut vnote" data-i18n="voice_saved_local"></p>
+      </div>
+    </div>
+    <p class="safety vsos" id="vSosNote" role="note" data-i18n="voice_sos_limit"></p>
+  </main>
+  <footer class="vfoot">
+    <div id="vTabs" class="vtabs" role="tablist" data-i18n-aria="voice_tabs_aria">
+      <button type="button" role="tab" id="vt-quick" aria-controls="vp-quick" data-tab="quick" data-i18n="voice_tab_quick"></button>
+      <button type="button" role="tab" id="vt-pain" aria-controls="vp-pain" data-tab="pain" data-i18n="voice_tab_pain"></button>
+      <button type="button" role="tab" id="vt-board" aria-controls="vp-board" data-tab="board" data-i18n="voice_tab_board"></button>
+    </div>
+    <p class="safety vsafe" role="note" data-i18n="safety"></p>
+  </footer>
 </div>
 
 <!-- ============ joiner welcome (one screen) ============ -->
@@ -249,6 +310,11 @@
 </div>
 
 <!-- ============ sheets (dialogs) ============ -->
+<div id="waitApprove" class="waitview" role="alertdialog" aria-modal="true" aria-labelledby="waitTitle" hidden>
+  <h2 id="waitTitle" data-i18n="wait_title"></h2><p data-i18n="wait_sub"></p>
+  <button type="button" id="waitCancel" class="alt big" data-i18n="wait_cancel"></button>
+</div>
+<div id="printArea" aria-hidden="true"></div>
 <div id="sheets">
   <div class="sheet" id="shPreview" role="dialog" aria-modal="true" aria-labelledby="pvTitle" hidden><div class="panel">
     <h2 id="pvTitle" data-i18n="preview_title"></h2>
@@ -270,6 +336,15 @@
     <div class="row"><button type="button" class="alt big" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
   </div></div>
 
+  <div class="sheet" id="shJoin" role="alertdialog" aria-modal="true" aria-labelledby="jnText" hidden><div class="panel center">
+    <p id="jnText" class="lead2" data-i18n="join_ask"></p>
+    <div class="row center"><button type="button" id="jnAccept" class="primary big" data-i18n="join_accept"></button><button type="button" id="jnReject" class="danger big" data-i18n="join_reject"></button></div>
+  </div></div>
+  <div class="sheet" id="shToday" role="dialog" aria-modal="true" aria-labelledby="todayTitle" hidden><div class="panel">
+    <h2 id="todayTitle" data-i18n="today_title"></h2>
+    <ul class="todaylist"><li data-i18n="today_1"></li><li data-i18n="today_2"></li><li data-i18n="today_3"></li><li data-i18n="today_4"></li></ul>
+    <div class="row"><button type="button" class="alt big" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
+  </div></div>
   <div class="sheet" id="shShare" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden><div class="panel center">
     <h2 id="shTitle" data-i18n="share_title"></h2>
     <div id="qrBox" class="qrbox" aria-hidden="true"></div>
@@ -292,6 +367,7 @@
     <div class="row"><button type="button" id="mInvite" class="alt"><span data-icon="qr"></span><span data-i18n="invite"></span></button><button type="button" id="mTour" class="alt"><span data-icon="help"></span><span data-i18n="show_tour"></span></button><a id="mFeedback" class="alt linkbtn" href="#" target="_blank" rel="noopener" hidden><span data-icon="chat"></span><span data-i18n="feedback"></span></a></div>
     <p class="safety" role="note" data-i18n="safety"></p>
     <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
+    <div class="row"><button type="button" id="mPrint" class="alt"><span data-icon="print"></span><span data-i18n="print_btn"></span></button></div>
     <div class="row"><button type="button" id="mDelete" class="danger"><span data-icon="trash"></span><span data-i18n="delete_now"></span></button><button type="button" id="mLeave" class="alt"><span data-icon="out"></span><span data-i18n="leave"></span></button><button type="button" class="alt" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
   </div></div>
 

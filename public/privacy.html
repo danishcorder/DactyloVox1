@@ -21,7 +21,7 @@ th{background:#0e1528}
 </style></head><body><main>
 <p><a href="/">← DactyloVox</a></p>
 <h1>Privacy</h1>
-<p>Last reviewed: 2026-12-20.</p>
+<p>Last reviewed: 2026-12-21.</p>
 <p class="note"><b>Pre-release prototype.</b> DactyloVox is not a medical device and not an interpreter. In an emergency, call your local emergency number. A privacy contact address will be listed here before any public launch. Do not use this prototype for confidential conversations.</p>
 
 <h2>The short version</h2>
@@ -29,6 +29,9 @@ th{background:#0e1528}
 <li><b>Video never leaves your device.</b> Hand tracking runs in your browser. We do not receive, record or store camera video, or hand landmarks.</li>
 <li><b>Two-phone conversations are stored as text</b> in a database, tied to a random 6-character room code, for up to 12 hours.</li>
 <li><b>Some text is sent to an AI provider (Groq)</b> to build sentences and suggest replies. Some voice features send <b>audio</b> to your browser's speech service, or to Groq if your browser has none.</li>
+<li><b>Voice-loss mode on one phone sends nothing to us.</b> Taps and typed words are spoken by your browser's voice. No AI model is used for them.</li>
+<li><b>If you connect a staff phone</b>, the phrases you tap, pain reports and words you type are sent as <b>text</b> through a room, like any two-phone conversation (see below). They are <b>never</b> sent to the AI model. Pain reports and phrases are plain text: do not treat this prototype as a medical record.</li>
+<li><b>Abuse limits:</b> to stop one connection from overloading the service, we keep a counter per IP address (for example "requests this minute") in our database for up to 2 days, then delete it. It holds no message text. A daily total for the AI service is kept the same way, with no IP address.</li>
 <li>No accounts. No advertising. No analytics scripts in the app.</li>
 </ul>
 
@@ -38,7 +41,7 @@ th{background:#0e1528}
 <tbody>
 <tr><td><b>Vercel</b> (hosting, serverless functions, daily cleanup job)</td><td>Every request to this site: IP address, browser details, the URL (which contains the room code during a conversation). We do not deliberately log message text; our error logs record technical error details only.</td><td>Serving the site and API</td></tr>
 <tr><td><b>Neon</b> (Postgres database)</td><td>Room code, a hash of each member's token (not the token), role (signer or hearing), language, message text (up to 400 characters) with a random message id, the current live-caption text, read-receipt counters (how far each person has received and seen), timestamps.</td><td>Passing messages between the two phones</td></tr>
-<tr><td><b>Groq</b> (AI language models)</td><td>The words you signed, <b>plus the other person's last message as context</b>; text heard by the microphone (for reply suggestions); questions you type in the AI Coach and the last few turns. Words such as pain, help, doctor and nurse are <b>not</b> sent to the model; they are used exactly as signed.</td><td>Turning words into a sentence, suggesting replies, coaching</td></tr>
+<tr><td><b>Groq</b> (AI language models)</td><td>The words you signed, <b>plus the other person's last message as context</b>; text heard by the microphone (for reply suggestions); questions you type in the AI Coach and the last few turns. Words such as pain, help, doctor and nurse are <b>not</b> sent to the model; they are used exactly as signed. Nothing from voice-loss mode (taps, phrases, pain reports, typed words) is sent to the model.</td><td>Turning words into a sentence, suggesting replies, coaching</td></tr>
 <tr><td><b>Groq</b> (speech-to-text, Whisper)</td><td><b>Audio</b> recorded on your device, only when your browser has no built-in speech recognition and you press the microphone button. We do not store it.</td><td>Live captions of speech</td></tr>
 <tr><td><b>Your browser's speech service</b> (for example Google for Chrome)</td><td><b>Audio</b>, when your browser's built-in speech recognition is used. This happens between your browser and its vendor, not through us. Check your browser's privacy policy.</td><td>Live captions of speech</td></tr>
 <tr><td><b>jsDelivr</b> and <b>Google Cloud Storage</b></td><td>Your IP address and browser details when the camera starts and the hand-tracking code and model are downloaded.</td><td>Delivering the MediaPipe hand-tracking library and model</td></tr>
@@ -57,6 +60,7 @@ th{background:#0e1528}
 <h2>What stays on your device</h2>
 <ul>
 <li>Signs you teach, and display settings, are stored in your browser (localStorage). Use <b>Reset mine</b> or clear your browser data to remove them. They are never uploaded.</li>
+<li>Voice-loss mode keeps your favourite, recent and own phrases in your browser (localStorage). They are never uploaded. Words you type to speak are not saved at all. Clear your browser data to remove the phrases.</li>
 <li>A room session (code and private token) is stored so you can return to a conversation. It is removed when you leave or delete the conversation.</li>
 </ul>
 

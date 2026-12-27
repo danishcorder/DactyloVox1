@@ -40,7 +40,7 @@ flowchart LR
 2. On vercel.com choose **Add New, Project**, import the repo. Framework preset: **Other**. No build command.
 3. **Storage, Neon** (optional but needed for rooms): in the Vercel dashboard open **Storage / Marketplace, add Neon Postgres** and connect it to the project. Vercel injects `DATABASE_URL` for you; check that it is the **pooled** string (host contains `-pooler`). Otherwise copy the *pooled* connection string from the Neon dashboard.
 4. **Settings, Environment Variables**: add `GROQ_API_KEY` (from console.groq.com/keys), `CRON_SECRET` (any long random string; protects the daily cleanup), and optionally `FEEDBACK_URL`, `GROQ_MODEL`, `GROQ_MODEL_SMART`.
-5. **Create the tables once** from your machine: `pip install -r requirements.txt`, put the same `DATABASE_URL` in `.env`, then run `python -m tools.setup_db` (applies `migrations/*.sql`, safe to run again).
+5. **Create or update the tables** (run again after every update that adds a file to `migrations/`, and **before** deploying it; `003` adds the voice-loss message kinds, `004` the shared rate-limit counters, `005` join approval) from your machine: `pip install -r requirements.txt`, put the same `DATABASE_URL` in `.env`, then run `python -m tools.setup_db` (applies `migrations/*.sql`, safe to run again).
 6. Deploy. Camera and mic need HTTPS, which Vercel provides.
 
 CLI alternative: `npm i -g vercel && vercel --prod`, then `vercel env add GROQ_API_KEY`.
@@ -50,6 +50,12 @@ Notes: Vercel serves `public/` from its CDN and runs `app.py` (FastAPI) as the A
 ## Environment variables
 | Variable | Needed for | Notes |
 |---|---|---|
+| `GROQ_DAILY_CAP` | hard cap on HTTP calls to Groq per UTC day, all users together (default 1500). When reached the app behaves as if there were no key | spend ceiling; set to 0 to switch the model off |
+| `LLM_IP_DAILY` | AI-backed requests per IP per UTC day (default 300) | |
+| `RATE_LIMIT_PER_MIN` | AI-backed requests per IP per minute (default 45) | |
+| `TRUSTED_PROXY_HOPS` | only if you self-host behind your own proxy: how many proxies append to `X-Forwarded-For` (on Vercel this is not needed) | without it the header is ignored, so it cannot be spoofed |
+| `ENABLE_DOCS=1` | local dev only: serve `/api/docs` (closed otherwise) | |
+| `CSP_REPORT_ONLY=1` | send the Content-Security-Policy as report-only (violations are logged in the browser console, nothing is blocked) | use if a new feature is blocked after a deploy |
 | `GROQ_API_KEY` | AI sentences, smart replies, coach, Whisper fallback | app still works without it (rule-based fallbacks) |
 | `DATABASE_URL` | rooms (two phones) | **Neon pooled** connection string. Missing/unreachable: room UI hidden |
 | `CRON_SECRET` | daily cleanup cron | Vercel sends it as `Authorization: Bearer ...`; without it the endpoint is disabled |

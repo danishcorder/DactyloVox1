@@ -3,6 +3,8 @@ so the demo never dies on stage (no key, rate limit, model renamed, no internet)
 import json, os, re
 import httpx
 
+from backend import budget
+
 GROQ = "https://api.groq.com/openai/v1"
 LANG = {"en": "English", "ur": "Urdu"}
 ADJ = {"good", "tired", "hungry", "thirsty", "happy", "sad", "fine", "ready", "sick", "cold", "hot"}
@@ -31,6 +33,8 @@ def chat(messages, smart=False, max_tokens=700, json_mode=False, temperature=0.3
             body["response_format"] = {"type": "json_object"}
         variants = [{**body, "reasoning_effort": "low"}, body] if "gpt-oss" in model else [body]
         for b in variants:
+            if not budget.allow_groq_call():  # hard daily cap spent: behave exactly like "no key"
+                return None
             try:
                 r = httpx.post(f"{GROQ}/chat/completions", json=b, timeout=12,
                                headers={"Authorization": f"Bearer {key}"})
@@ -141,6 +145,8 @@ def transcribe(audio, content_type="audio/webm", lang="en"):
     key = os.environ.get("GROQ_API_KEY")
     if not key:
         raise RuntimeError("GROQ_API_KEY not set")
+    if not budget.allow_groq_call():
+        raise RuntimeError("daily budget reached")
     ext = "mp4" if "mp4" in content_type else "ogg" if "ogg" in content_type else "wav" if "wav" in content_type else "webm"
     r = httpx.post(f"{GROQ}/audio/transcriptions", headers={"Authorization": f"Bearer {key}"}, timeout=25,
                    files={"file": (f"audio.{ext}", audio, content_type)},

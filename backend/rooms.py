@@ -24,9 +24,10 @@ ROOM_TTL_HOURS = 12
 ONLINE_SECS = 15       # peer counts as online if it polled this recently
 LIVE_FRESH_SECS = 20   # interim captions / typing text older than this are not shown
 ROLES = ("signer", "hearing")
-KINDS = ("sentence", "word", "caption", "reply", "sos", "ack")
+KINDS = ("sentence", "word", "caption", "reply", "sos", "ack", "board", "pain")
 # Who may post what (enforced server-side; the client's claimed role is never used).
-ROLE_KINDS = {"signer": {"word", "sentence", "reply", "sos"}, "hearing": {"caption", "ack"}}
+# "board" = a phrase-board tap, "pain" = a structured pain report (voice-loss mode). Only the person who cannot speak posts them.
+ROLE_KINDS = {"signer": {"word", "sentence", "reply", "sos", "board", "pain"}, "hearing": {"caption", "ack"}}
 MAX_TEXT = 400
 
 
@@ -63,6 +64,8 @@ class Repo:
 
     def ping(self) -> bool: raise NotImplementedError
     def purge_expired(self) -> int: raise NotImplementedError
+    def hit(self, bucket: str, key: str, win: int) -> int: raise NotImplementedError  # shared counter: returns the new count
+    def decide(self, code, token_hash, accept: bool) -> str: raise NotImplementedError  # room opener accepts/rejects the pending joiner
     def create_room(self, code: str, token_hash: str, role: str, lang: str) -> bool: raise NotImplementedError
     def join_room(self, code: str, token_hash: str, lang: str) -> dict: raise NotImplementedError
     def add_message(self, code, token_hash, kind, text, lang, client_id, allowed=ROLE_KINDS) -> int: raise NotImplementedError
@@ -92,15 +95,17 @@ class PgRepo(Repo):
         return psycopg.connect(self.url, **kw)
 
     @staticmethod
-    def _auth(conn, code, th, touch=True):
+    def _auth(conn, code, th, touch=True, allow_pending=False):
         r = conn.execute(
-            "select m.role, m.lang, (r.expires_at <= now()) as expired "
+            "select m.role, m.lang, m.status, (r.expires_at <= now()) as expired "
             "from members m join rooms r on r.code = m.room_code where m.token = %s and m.room_code = %s",
             (th, code)).fetchone()
         if not r:
             raise RoomError(401, "invalid_token")
         if r["expired"]:
             raise RoomError(410, "room_expired")
+        if r["status"] != "active" and not allow_pending:
+            raise RoomError(403, "pending_approval" if r["status"] == "pending" else "rejected")
         if touch:
             conn.execute("update members set last_seen = now() where token = %s", (th,))
         return r
@@ -115,7 +120,14 @@ class PgRepo(Repo):
 
     def purge_expired(self) -> int:
         with self._conn() as c:
-            return c.execute("delete from rooms where expires_at <= now()").rowcount
+            n = c.execute("delete from rooms where expires_at <= now()").rowcount
+            c.execute("delete from rate_hits where at < now() - interval '2 days'")
+            return n
+
+    def hit(self, bucket, key, win) -> int:
+        with self._conn() as c:
+            return c.execute("insert into rate_hits(bucket, key, win, n) values (%s, %s, %s, 1) "
+                             "on conflict (bucket, key, win) do update set n = rate_hits.n + 1 returning n", (bucket, key, win)).fetchone()["n"]
 
     def create_room(self, code, token_hash, role, lang) -> bool:
         with self._conn() as c:
@@ -133,14 +145,25 @@ class PgRepo(Repo):
             if room["expired"]:
                 raise RoomError(410, "room_expired")
             ms = c.execute(
-                "select role, last_seen > now() - %s * interval '1 second' as online from members where room_code = %s",
-                (ONLINE_SECS, code)).fetchall()
+                "select role, status, last_seen > now() - %s * interval '1 second' as online from members "
+                "where room_code = %s and status <> 'rejected'", (ONLINE_SECS, code)).fetchall()
             if len(ms) >= 2:
                 raise RoomError(409, "room_full")
+            active = [m for m in ms if m["status"] == "active"]
             role = other_role(ms[0]["role"]) if ms else "signer"
-            c.execute("insert into members(token, room_code, role, lang) values (%s, %s, %s, %s)",
-                      (token_hash, code, role, lang))
-            return {"role": role, "peer_online": bool(ms and ms[0]["online"])}
+            status = "pending" if active else "active"   # an empty room has nobody to ask
+            c.execute("insert into members(token, room_code, role, lang, status) values (%s, %s, %s, %s, %s)",
+                      (token_hash, code, role, lang, status))
+            return {"role": role, "peer_online": bool(active and active[0]["online"]), "status": status}
+
+    def decide(self, code, token_hash, accept) -> str:
+        with self._conn() as c:
+            self._auth(c, code, token_hash)  # only an active member can decide
+            row = c.execute("select token from members where room_code = %s and status = 'pending' limit 1 for update", (code,)).fetchone()
+            if not row:
+                raise RoomError(404, "no_pending")
+            c.execute("update members set status = %s where token = %s", ("active" if accept else "rejected", row["token"]))
+            return "accepted" if accept else "rejected"
 
     def add_message(self, code, token_hash, kind, text, lang, client_id, allowed=ROLE_KINDS) -> int:
         with self._conn() as c:
@@ -157,7 +180,13 @@ class PgRepo(Repo):
 
     def poll(self, code, token_hash, after=0, seen=0, limit=100) -> dict:
         with self._conn() as c:
-            me = self._auth(c, code, token_hash, touch=False)
+            me = self._auth(c, code, token_hash, touch=False, allow_pending=True)
+            if me["status"] == "rejected":
+                raise RoomError(403, "rejected")
+            if me["status"] == "pending":  # waiting for the opener: see nothing, just keep the seat warm
+                c.execute("update members set last_seen = now() where token = %s", (token_hash,))
+                return {"status": "pending", "messages": [], "live": {}, "peer_online": False, "peer_cursor": {"delivered": 0, "seen": 0},
+                        "role": me["role"], "server_time": datetime.now(timezone.utc).isoformat()}
             mx = c.execute("select coalesce(max(id), 0) as m from messages where room_code = %s", (code,)).fetchone()["m"]
             c.execute(
                 "update members set last_seen = now(), delivered_id = greatest(delivered_id, %s), "
@@ -170,8 +199,10 @@ class PgRepo(Repo):
                 "and updated_at > now() - %s * interval '1 second'", (code, LIVE_FRESH_SECS)).fetchall()
             peer = c.execute(
                 "select last_seen > now() - %s * interval '1 second' as online, delivered_id, seen_id "
-                "from members where room_code = %s and token <> %s", (ONLINE_SECS, code, token_hash)).fetchone()
+                "from members where room_code = %s and token <> %s and status = 'active'", (ONLINE_SECS, code, token_hash)).fetchone()
+            pending = c.execute("select 1 from members where room_code = %s and status = 'pending' limit 1", (code,)).fetchone()
         return {
+            "status": "active", "pending_join": bool(pending),
             "messages": [{**m, "created_at": _iso(m["created_at"])} for m in msgs],
             "live": {r["role"]: r["text"] for r in live},
             "peer_online": bool(peer and peer["online"]),
@@ -190,7 +221,7 @@ class PgRepo(Repo):
 
     def leave(self, code, token_hash) -> None:
         with self._conn() as c:
-            self._auth(c, code, token_hash, touch=False)
+            self._auth(c, code, token_hash, touch=False, allow_pending=True)
             c.execute("delete from members where token = %s", (token_hash,))
             if not c.execute("select 1 from members where room_code = %s limit 1", (code,)).fetchone():
                 c.execute("delete from rooms where code = %s", (code,))
@@ -218,16 +249,19 @@ class MemoryRepo(Repo):
         self.messages: Dict[str, list] = {}  # code -> [msg]
         self.live: Dict[tuple, dict] = {}    # (code, role) -> {text, at}
         self._next_id = 0
+        self.hits: Dict[tuple, int] = {}
 
     def ping(self) -> bool:
         return True
 
-    def _auth(self, code, th, touch=True):
+    def _auth(self, code, th, touch=True, allow_pending=False):
         m = self.members.get(th)
         if not m or m["room"] != code or code not in self.rooms:
             raise RoomError(401, "invalid_token")
         if self.rooms[code]["expires"] <= self.clock():
             raise RoomError(410, "room_expired")
+        if m.get("status", "active") != "active" and not allow_pending:
+            raise RoomError(403, "pending_approval" if m["status"] == "pending" else "rejected")
         if touch:
             m["last_seen"] = self.clock()
         return m
@@ -239,6 +273,13 @@ class MemoryRepo(Repo):
             del self.live[k]
         for t in [t for t, m in self.members.items() if m["room"] == code]:
             del self.members[t]
+
+    def hit(self, bucket, key, win) -> int:
+        with self.lock:
+            if len(self.hits) > 50000:
+                self.hits.clear()  # the fake is for tests and local dev only
+            self.hits[(bucket, key, win)] = self.hits.get((bucket, key, win), 0) + 1
+            return self.hits[(bucket, key, win)]
 
     def purge_expired(self) -> int:
         with self.lock:
@@ -254,7 +295,7 @@ class MemoryRepo(Repo):
             now = self.clock()
             self.rooms[code] = {"created": now, "expires": now + ROOM_TTL_HOURS * 3600}
             self.messages[code] = []
-            self.members[token_hash] = {"room": code, "role": role, "lang": lang, "last_seen": now, "delivered": 0, "seen": 0}
+            self.members[token_hash] = {"room": code, "role": role, "lang": lang, "last_seen": now, "delivered": 0, "seen": 0, "status": "active"}
             return True
 
     def join_room(self, code, token_hash, lang) -> dict:
@@ -264,13 +305,24 @@ class MemoryRepo(Repo):
                 raise RoomError(404, "room_not_found")
             if room["expires"] <= self.clock():
                 raise RoomError(410, "room_expired")
-            ms = [m for m in self.members.values() if m["room"] == code]
+            ms = [m for m in self.members.values() if m["room"] == code and m["status"] != "rejected"]
             if len(ms) >= 2:
                 raise RoomError(409, "room_full")
+            active = [m for m in ms if m["status"] == "active"]
             role = other_role(ms[0]["role"]) if ms else "signer"
-            online = bool(ms and self.clock() - ms[0]["last_seen"] <= ONLINE_SECS)
-            self.members[token_hash] = {"room": code, "role": role, "lang": lang, "last_seen": self.clock(), "delivered": 0, "seen": 0}
-            return {"role": role, "peer_online": online}
+            status = "pending" if active else "active"
+            online = bool(active and self.clock() - active[0]["last_seen"] <= ONLINE_SECS)
+            self.members[token_hash] = {"room": code, "role": role, "lang": lang, "last_seen": self.clock(), "delivered": 0, "seen": 0, "status": status}
+            return {"role": role, "peer_online": online, "status": status}
+
+    def decide(self, code, token_hash, accept) -> str:
+        with self.lock:
+            self._auth(code, token_hash)
+            pend = next((m for m in self.members.values() if m["room"] == code and m["status"] == "pending"), None)
+            if not pend:
+                raise RoomError(404, "no_pending")
+            pend["status"] = "active" if accept else "rejected"
+            return "accepted" if accept else "rejected"
 
     def add_message(self, code, token_hash, kind, text, lang, client_id, allowed=ROLE_KINDS) -> int:
         with self.lock:
@@ -287,16 +339,24 @@ class MemoryRepo(Repo):
 
     def poll(self, code, token_hash, after=0, seen=0, limit=100) -> dict:
         with self.lock:
-            me = self._auth(code, token_hash, touch=False)
+            me = self._auth(code, token_hash, touch=False, allow_pending=True)
+            if me["status"] == "rejected":
+                raise RoomError(403, "rejected")
+            if me["status"] == "pending":
+                me["last_seen"] = self.clock()
+                return {"status": "pending", "messages": [], "live": {}, "peer_online": False, "peer_cursor": {"delivered": 0, "seen": 0},
+                        "role": me["role"], "server_time": datetime.now(timezone.utc).isoformat()}
             msgs = self.messages[code]
             mx = msgs[-1]["id"] if msgs else 0
             me["last_seen"] = self.clock()
             me["delivered"] = max(me["delivered"], min(after, mx))
             me["seen"] = max(me["seen"], min(seen, mx))
-            peer = next((m for t, m in self.members.items() if m["room"] == code and t != token_hash), None)
+            peer = next((m for t, m in self.members.items() if m["room"] == code and t != token_hash and m["status"] == "active"), None)
+            pending = any(m["room"] == code and m["status"] == "pending" for m in self.members.values())
             live = {r: v["text"] for (c, r), v in self.live.items()
                     if c == code and v["text"] and self.clock() - v["at"] <= LIVE_FRESH_SECS}
             return {
+                "status": "active", "pending_join": pending,
                 "messages": [dict(m) for m in msgs if m["id"] > after][:limit],
                 "live": live,
                 "peer_online": bool(peer and self.clock() - peer["last_seen"] <= ONLINE_SECS),
@@ -312,7 +372,7 @@ class MemoryRepo(Repo):
 
     def leave(self, code, token_hash) -> None:
         with self.lock:
-            self._auth(code, token_hash, touch=False)
+            self._auth(code, token_hash, touch=False, allow_pending=True)
             del self.members[token_hash]
             if not any(m["room"] == code for m in self.members.values()):
                 self._drop(code)
