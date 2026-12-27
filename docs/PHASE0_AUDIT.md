@@ -189,3 +189,22 @@ Decisions received 2026-12-20: repo confirmed; Groq may process patient text; **
 | P0-9 Missing pages | Resolved by decision | Repo confirmed. `privacy.html` now exists; status page, manifest and service worker remain P1. |
 
 **Still open and not solvable in code:** enable Zero Data Retention in the Groq console (it is an account setting); Urdu strings need a native speaker; real-camera accuracy, Deaf-signer validation and the consent process (P1-9).
+
+---
+
+## 7. Status after Phase 1 Step C (branch `phase1-voice-loss`)
+
+| Item | Status | Notes |
+|---|---|---|
+| P1-1 Rate limiting | **Done, one gap** | Trusted client IP (`backend/netutil.py`); shared counters in Postgres (migration 004) for AI endpoints and room create/join; hard daily Groq cap (`GROQ_DAILY_CAP`, default 1500 calls) counted before every HTTP call. Gap: polls and messages are still limited per instance (no extra DB round trip per second). Default caps are my assumption, not measured usage. |
+| P1-2 Headers, CSP, docs, pins | **Done, one gap** | `backend/security.py` = `vercel.json`; docs closed; deps pinned. Gap: the camera path (MediaPipe from jsDelivr/Google) could not be exercised under the CSP here; use `CSP_REPORT_ONLY=1` first if the camera stops working after a deploy. |
+| P1-3 Room hardening | **Done** | Join approval (migration 005). Pending joiners see nothing. |
+| P1-4 Retention | **Done** | Purge on create, join, and (throttled) poll; `rate_hits` purged after 2 days. "Shorten stale live rows" not done. |
+| P1-5 Accessibility + axe in CI | Step D | |
+| P1-6 Solo UI i18n | Step D | |
+| P1-7 Performance baseline | Step E | needs a real low-end phone |
+| P1-8 Offline PWA | Step E | licence check first |
+| P1-9 Accuracy protocol | Step F | needs Deaf partners and consent text |
+| P1-10, P1-11 | Not started | spend / architecture decisions |
+
+Deploy order for Phase 1: run `python -m tools.setup_db` (applies 003, 004, 005) BEFORE deploying the new code.
