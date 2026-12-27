@@ -1,6 +1,6 @@
 """Rooms API tests. Run against the in-memory fake repo; set TEST_DATABASE_URL (use a Neon branch!) to run
 the very same tests against the real PgRepo as well."""
-import os, re, sys
+import os, re, sys, time
 from pathlib import Path
 
 import pytest
@@ -54,9 +54,13 @@ def cid(n="a"): return f"cid-{n}-{os.urandom(4).hex()}"
 def new_room(c, role="signer", lang="en"):
     r = c.post("/api/rooms", json={"role": role, "lang": lang}); assert r.status_code == 200, r.text
     return r.json()
-def pair(c, creator="signer"):
+def decide(c, room, accept=True):
+    return c.post(f"/api/rooms/{room['code']}/decision", headers=H(room["token"]), json={"accept": accept})
+def pair(c, creator="signer", approve=True):
     a = new_room(c, creator)
     b = c.post(f"/api/rooms/{a['code']}/join", json={}).json()
+    if approve:
+        assert decide(c, a, True).json() == {"result": "accepted"}
     return a, b
 def say(c, room, kind, text, n="a", **kw):
     return c.post(f"/api/rooms/{room['code']}/messages", headers=H(room["token"]),
@@ -396,3 +400,76 @@ def test_migration_003_allows_the_new_kinds_and_matches_the_code():
     assert set(rooms.KINDS) == {"sentence", "word", "caption", "reply", "sos", "ack", "board", "pain"}
     for k in rooms.KINDS:
         assert f"'{k}'" in sql
+
+
+# ---------------------------------------------------------------- join approval (C3) and purge (C4)
+def test_joiner_is_pending_until_the_opener_accepts(c):
+    a, b = pair(c, approve=False)
+    assert b["status"] == "pending"
+    # pending: may poll (and sees nothing), may not talk, may not decide, cannot reach the other side
+    pb = poll(c, b); assert (pb["status"], pb["messages"], pb["live"], pb["peer_online"]) == ("pending", [], {}, False)
+    assert say(c, a, "sentence", "secret before approval").status_code == 200
+    assert poll(c, b)["messages"] == [], "a pending joiner must not read anything"
+    r = say(c, b, "caption", "hello"); assert r.status_code == 403 and r.json()["detail"] == "pending_approval"
+    assert c.put(f"/api/rooms/{a['code']}/live", headers=H(b["token"]), json={"text": "x"}).status_code == 403
+    assert decide(c, b, True).status_code == 403
+    assert c.delete(f"/api/rooms/{a['code']}", headers=H(b["token"])).status_code == 403
+    pa = poll(c, a); assert pa["pending_join"] is True and pa["peer_online"] is False
+    assert decide(c, a, True).json() == {"result": "accepted"}
+    assert poll(c, a)["pending_join"] is False
+    assert say(c, b, "caption", "hello").status_code == 200
+    assert [m["text"] for m in poll(c, b)["messages"]] == ["secret before approval", "hello"]
+
+
+def test_rejected_joiner_is_locked_out_and_the_seat_is_free_again(c):
+    a, b = pair(c, approve=False)
+    assert decide(c, a, False).json() == {"result": "rejected"}
+    r = c.get(f"/api/rooms/{a['code']}/poll", headers=H(b["token"])); assert r.status_code == 403 and r.json()["detail"] == "rejected"
+    assert say(c, b, "caption", "let me in").status_code == 403
+    b2 = c.post(f"/api/rooms/{a['code']}/join", json={}).json()           # a rejected person does not block the room
+    assert b2["status"] == "pending" and decide(c, a, True).status_code == 200
+    assert say(c, b2, "caption", "hi").status_code == 200
+    assert say(c, b, "caption", "still blocked").status_code == 403
+
+
+def test_second_pending_joiner_cannot_queue_up_and_nothing_to_decide_is_404(c):
+    a, b = pair(c, approve=False)
+    assert c.post(f"/api/rooms/{a['code']}/join", json={}).status_code == 409   # room_full: pending counts as a seat
+    assert decide(c, a, True).status_code == 200
+    r = decide(c, a, True); assert r.status_code == 404 and r.json()["detail"] == "no_pending"
+
+
+def test_pending_joiner_can_cancel_and_an_empty_room_needs_no_approval(c):
+    a, b = pair(c, approve=False)
+    assert c.post(f"/api/rooms/{a['code']}/leave", headers=H(b["token"])).status_code in (200, 204)
+    assert poll(c, a)["pending_join"] is False
+    assert c.post(f"/api/rooms/{a['code']}/join", json={}).json()["status"] == "pending"
+
+
+def test_unknown_token_cannot_decide(c):
+    a, b = pair(c, approve=False)
+    assert c.post(f"/api/rooms/{a['code']}/decision", headers=H("x" * 40), json={"accept": True}).status_code == 401
+    assert c.post(f"/api/rooms/{a['code']}/decision", headers=H(a["token"]), json={"accept": True, "role": "signer"}).status_code == 422
+
+
+def test_expired_rooms_are_purged_on_join_and_on_poll():
+    repo = rooms.MemoryRepo(); appmod.app.dependency_overrides[rooms_api.get_repo] = lambda: repo; cl = TestClient(appmod.app)
+    try:
+        budget.reset(); rooms_api._hits.clear(); rooms_api._purge["at"] = 0.0
+        a = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(a["code"])
+        old = cl.post("/api/rooms", json={"role": "hearing", "lang": "en"}).json()      # create purges the expired one
+        assert a["code"] not in repo.rooms
+        x = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(x["code"])
+        cl.post(f"/api/rooms/{old['code']}/join", json={}); assert x["code"] not in repo.rooms, "join purges"
+        y = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(y["code"])
+        rooms_api._purge["at"] = time.time() - 120
+        assert cl.get(f"/api/rooms/{old['code']}/poll", headers=H(old["token"])).status_code == 200; assert y["code"] not in repo.rooms, "poll purges (throttled)"
+        z = cl.post("/api/rooms", json={"role": "signer", "lang": "en"}).json(); repo.force_expire(z["code"])
+        cl.get(f"/api/rooms/{old['code']}/poll", headers=H(old["token"])); assert z["code"] in repo.rooms, "poll purge is throttled to once a minute"
+    finally:
+        appmod.app.dependency_overrides.clear()
+
+
+def test_migration_005_matches_the_code():
+    sql = (ROOT / "migrations" / "005_member_status.sql").read_text().lower()
+    assert "'active','pending','rejected'" in sql and "default 'active'" in sql

@@ -113,6 +113,11 @@ class JoinIn(BaseModel):
     lang: Lang = "en"
 
 
+class DecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    accept: bool
+
+
 class MsgIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["sentence", "word", "caption", "reply", "sos", "ack", "board", "pain"]
@@ -170,12 +175,24 @@ def run(fn, *a, **k):
 # ---------------------------------------------------------------------------------------------
 # endpoints
 # ---------------------------------------------------------------------------------------------
+_purge = {"at": 0.0}
+
+
+def maybe_purge(repo, every: float = 60.0, force: bool = False):
+    """Expired rooms are deleted on create, on join and (at most once a minute per instance) on poll; the daily cron is the safety net."""
+    now = time.time()
+    if not force and now - _purge["at"] < every:
+        return
+    _purge["at"] = now
+    try:
+        repo.purge_expired()
+    except Exception:
+        log.warning("purge failed", exc_info=True)
+
+
 @router.post("/rooms", dependencies=[Depends(limit("create", "ip"))])
 def create_room(b: CreateIn, repo: rooms.Repo = Depends(get_repo)):
-    try:
-        repo.purge_expired()  # lazy cleanup on every create (the daily cron is the safety net)
-    except Exception:
-        log.warning("purge on create failed", exc_info=True)
+    maybe_purge(repo, force=True)
     token = rooms.new_token()
     for _ in range(8):
         code = rooms.new_code()
@@ -184,12 +201,20 @@ def create_room(b: CreateIn, repo: rooms.Repo = Depends(get_repo)):
     raise HTTPException(503, "no_free_code")
 
 
+@router.post("/rooms/{code}/decision", dependencies=[Depends(limit("msg"))])
+def decide_join(code: str, b: DecisionIn, x_member_token: Optional[str] = Header(None), repo: rooms.Repo = Depends(get_repo)):
+    """The person who opened the room accepts or rejects whoever joined with the code."""
+    code, th = norm_code(code), member_hash(x_member_token)
+    return {"result": run(repo.decide, code, th, b.accept)}
+
+
 @router.post("/rooms/{code}/join", dependencies=[Depends(limit("create", "ip"))])
 def join_room(code: str, b: JoinIn, repo: rooms.Repo = Depends(get_repo)):
     code = norm_code(code)
+    maybe_purge(repo, force=True)
     token = rooms.new_token()
     r = run(repo.join_room, code, hash_token(token), b.lang)
-    return {"token": token, "role": r["role"], "peer_online": r["peer_online"], "code": code}
+    return {"token": token, "role": r["role"], "peer_online": r["peer_online"], "code": code, "status": r["status"]}
 
 
 @router.post("/rooms/{code}/messages", dependencies=[Depends(limit("msg"))])
@@ -202,6 +227,7 @@ def post_message(code: str, b: MsgIn, x_member_token: Optional[str] = Header(Non
 def poll(code: str, after: int = Query(0, ge=0, le=2**62), seen: int = Query(0, ge=0, le=2**62),
          x_member_token: Optional[str] = Header(None), repo: rooms.Repo = Depends(get_repo)):
     code, th = norm_code(code), member_hash(x_member_token)
+    maybe_purge(repo)
     return run(repo.poll, code, th, after, seen)
 
 

@@ -192,6 +192,9 @@ export const VOICE_STR = {
     today_3: 'Two phones: needs internet, and the other phone must be open to see or hear anything.',
     today_4: 'Not tested with or approved by Deaf people or medical staff. Not a medical device. Not an interpreter. In an emergency, call your local emergency number.',
     voice_offline: 'No internet. Tap buttons still speak. A staff phone cannot be reached.',
+    join_ask: 'Someone wants to join this conversation. Only accept if you know who it is.', join_accept: 'Accept', join_reject: 'Reject',
+    wait_title: 'Waiting for the other person to accept you', wait_sub: 'Ask them to tap Accept on their phone.', wait_cancel: 'Cancel',
+    t_rejected: 'The other person did not accept you.',
     cat_now: 'Now', cat_needs: 'Needs', cat_body: 'My body', cat_people: 'People',
   },
   ur: {
@@ -225,6 +228,9 @@ export const VOICE_STR = {
     today_3: 'دو فون: انٹرنیٹ چاہیے، اور دوسرا فون کھلا ہونا چاہیے ورنہ وہ کچھ نہیں دیکھ یا سن سکتا۔',
     today_4: 'بہرے افراد یا طبی عملے نے اسے آزمایا یا منظور نہیں کیا۔ یہ طبی آلہ نہیں۔ یہ مترجم نہیں۔ ہنگامی صورت میں اپنے مقامی ہنگامی نمبر پر کال کریں۔',
     voice_offline: 'انٹرنیٹ نہیں ہے۔ بٹن اب بھی بولتے ہیں۔ عملے کے فون تک پیغام نہیں پہنچ سکتا۔',
+    join_ask: 'کوئی اس بات چیت میں شامل ہونا چاہتا ہے۔ صرف تب قبول کریں جب آپ جانتے ہوں کہ یہ کون ہے۔', join_accept: 'قبول کریں', join_reject: 'مسترد کریں',
+    wait_title: 'دوسرے شخص کے قبول کرنے کا انتظار ہے', wait_sub: 'ان سے کہیں کہ اپنے فون پر قبول کریں دبائیں۔', wait_cancel: 'منسوخ',
+    t_rejected: 'دوسرے شخص نے آپ کو قبول نہیں کیا۔',
     cat_now: 'ابھی', cat_needs: 'ضرورت', cat_body: 'میرا جسم', cat_people: 'لوگ',
   },
 };

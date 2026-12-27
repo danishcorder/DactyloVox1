@@ -204,9 +204,22 @@ export async function initRooms(B, health = {}) {
     const e = S.entries.get(msg.client_id); if (e) { e.id = msg.id; e.status = msg.status; renderReceipt(); }
     if (S.sos && S.sos.cid === msg.client_id && msg.id) S.sos.id = msg.id;
   }
-  function onEnded() { if (S.role) leaveToLanding(t('t_ended')); }
+  function onEnded(code) { $('#waitApprove').hidden = true; if (S.role) leaveToLanding(t(code === 'rejected' ? 't_rejected' : 't_ended')); }
+  // join approval: the joiner waits behind an overlay, the opener gets an Accept / Reject prompt that cannot be dismissed by accident
+  function askJoin() { vib(VIB.msg); beepOnce(); openSheet('shJoin'); }
+  async function decideJoin(accept) {
+    S.decidedAt = Date.now();
+    try { await S.client.decide(accept); } catch (e) { toast(errText(e)); }
+    const after = S.afterShare; S.afterShare = null; closeSheet();
+    if (accept) after?.(); else openShare(after); // accepted: carry on with the first-run tour; rejected: show the invite again for the next person
+  }
+  $('#jnAccept').onclick = () => decideJoin(true); $('#jnReject').onclick = () => decideJoin(false);
+  $('#waitCancel').onclick = async () => { try { await S.client?.leave(); } catch (e) { /* ignore */ } $('#waitApprove').hidden = true; leaveToLanding(''); };
   function onPoll(r, { initial }) {
     if (!S.role || !S.client) return;
+    if (r.status === 'pending') { $('#waitApprove').hidden = false; return; }       // not accepted yet: nothing else may happen
+    $('#waitApprove').hidden = true;
+    if (r.pending_join) { if ($('#shJoin').hidden && Date.now() - (S.decidedAt || 0) > 2500) askJoin(); } else if (!$('#shJoin').hidden) closeSheet();
     const was = S.peerOnline;
     S.peerOnline = !!r.peer_online; if (S.peerOnline) S.peerEver = true; S.cursor = r.peer_cursor || S.cursor; S.live = r.live || {};
     if (!S.live[peerRole()]) S.ignoreLive[peerRole()] = null;

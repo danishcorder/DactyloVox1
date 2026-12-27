@@ -310,6 +310,10 @@
 </div>
 
 <!-- ============ sheets (dialogs) ============ -->
+<div id="waitApprove" class="waitview" role="alertdialog" aria-modal="true" aria-labelledby="waitTitle" hidden>
+  <h2 id="waitTitle" data-i18n="wait_title"></h2><p data-i18n="wait_sub"></p>
+  <button type="button" id="waitCancel" class="alt big" data-i18n="wait_cancel"></button>
+</div>
 <div id="printArea" aria-hidden="true"></div>
 <div id="sheets">
   <div class="sheet" id="shPreview" role="dialog" aria-modal="true" aria-labelledby="pvTitle" hidden><div class="panel">
@@ -332,6 +336,10 @@
     <div class="row"><button type="button" class="alt big" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
   </div></div>
 
+  <div class="sheet" id="shJoin" role="alertdialog" aria-modal="true" aria-labelledby="jnText" hidden><div class="panel center">
+    <p id="jnText" class="lead2" data-i18n="join_ask"></p>
+    <div class="row center"><button type="button" id="jnAccept" class="primary big" data-i18n="join_accept"></button><button type="button" id="jnReject" class="danger big" data-i18n="join_reject"></button></div>
+  </div></div>
   <div class="sheet" id="shToday" role="dialog" aria-modal="true" aria-labelledby="todayTitle" hidden><div class="panel">
     <h2 id="todayTitle" data-i18n="today_title"></h2>
     <ul class="todaylist"><li data-i18n="today_1"></li><li data-i18n="today_2"></li><li data-i18n="today_3"></li><li data-i18n="today_4"></li></ul>

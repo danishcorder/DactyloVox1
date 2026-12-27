@@ -116,6 +116,10 @@ try {
   await waitFor(() => B.mode() === 'welcome', 'welcome');
   assert.match(B.text('#wName'), /hear/i); log('joiner got the OPPOSITE role (hearing) on a one-screen welcome');
   B.click('#wStart'); await waitFor(() => B.mode() === 'hearing', 'hearing view');
+  await waitFor(() => B.visible('#waitApprove'), 'joiner waits for approval'); assert.match(B.text('#waitApprove'), /Waiting for the other person to accept you/);
+  await waitFor(() => A.visible('#shJoin'), 'opener is asked'); assert.match(A.text('#shJoin'), /Only accept if you know who it is/); assert.ok(A.vibes.length >= 1);
+  log('joiner sees a waiting screen, opener gets an Accept / Reject prompt');
+  A.click('#jnAccept'); await waitFor(() => !B.visible('#waitApprove'), 'joiner admitted'); assert.ok(!A.visible('#shJoin'));
   await waitFor(() => !A.visible('#shShare'), 'share sheet closes when peer joins');
   assert.ok(B.visible('#tour') && A.visible('#tour'), 'first-run tour'); B.click('#tourSkip'); A.click('#tourSkip'); log('3-step tour shown once and skippable');
   assert.ok(B.visible('#hCoach'), 'coaching card'); B.click('#hCoachOk'); assert.ok(!B.visible('#hCoach'));
@@ -203,6 +207,12 @@ try {
   D.click('#demo'); D.key('Escape'); assert.ok(!D.visible('#endDemo') && D.visible('#overlay')); log('Esc ends the demo');
   D.click('#demo'); D.click('#start'); await waitFor(() => /Could not start the camera/.test(D.text('#status')), 'camera attempt');
   assert.ok(!D.visible('#endDemo') && !D.visible('#demoTag')); log('starting the camera ends the demo');
+  console.log('Rejecting a joiner');
+  const RA = await openPage('/'); RA.click('#pickSigner'); await waitFor(() => RA.visible('#shShare'), 'room opened'); const rcode = RA.text('#shareCode');
+  const RB = await openPage('/?room=' + rcode); await waitFor(() => RB.mode() === 'welcome', 'welcome'); RB.click('#wStart');
+  await waitFor(() => RA.visible('#shJoin'), 'opener asked'); RA.click('#jnReject');
+  await waitFor(() => RB.mode() === 'landing', 'rejected joiner is sent away'); assert.match(RB.text('#landErr'), /did not accept you/); assert.ok(RA.visible('#shShare'), 'share sheet comes back for the next person');
+  log('rejecting sends the joiner away with a clear message and re-opens the invite');
   console.log('What works today');
   const WT = await openPage('/', { roomsAvailable: false }); WT.click('#todayBtn'); assert.ok(WT.visible('#shToday')); assert.equal(WT.$$('#shToday li').length, 4);
   assert.match(WT.text('#shToday'), /NOT Pakistan Sign Language/); assert.match(WT.text('#shToday'), /Not tested with or approved by Deaf people/); assert.match(WT.text('#shToday'), /not been measured/);
@@ -258,7 +268,7 @@ try {
   PV.click('#pickVoice'); assert.ok(!PV.visible('#vSeen'), 'no delivery status before a staff phone is connected'); PV.click('#vStaffBtn');
   await waitFor(() => PV.visible('#shShare'), 'share sheet for the staff phone'); const vcode = PV.text('#shareCode'); assert.match(vcode, /^[A-HJKMNP-Z2-9]{6}$/);
   assert.equal(PV.mode(), 'voice'); assert.match(PV.text('#voice .vsos'), /alerted only if that phone is open/i); log('patient opens a room from the voice screen and stays on it; SOS limit wording switches');
-  const ST = await openPage('/?room=' + vcode); await waitFor(() => ST.mode() === 'welcome', 'staff welcome'); ST.click('#wStart'); await waitFor(() => ST.mode() === 'hearing', 'staff hearing view');
+  const ST = await openPage('/?room=' + vcode); await waitFor(() => ST.mode() === 'welcome', 'staff welcome'); ST.click('#wStart'); await waitFor(() => ST.mode() === 'hearing', 'staff hearing view'); await waitFor(() => PV.visible('#shJoin'), 'patient is asked'); PV.click('#jnAccept');
   PV.w.document.querySelector('#shShare [data-close]')?.click();
   await waitFor(() => /connected/i.test(PV.text('#vStaffTxt')) && !/not/i.test(PV.text('#vStaffTxt')), 'patient sees staff online');
   // a normal tap: bubble + acknowledge button, no takeover

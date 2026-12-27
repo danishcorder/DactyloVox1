@@ -47,8 +47,9 @@ export class RoomClient {
   }
   async join(code, lang) {
     const r = await this.api('POST', `/rooms/${encodeURIComponent(code.trim().toUpperCase())}/join`, { lang }, false);
-    return this._adopt({ code: r.code, token: r.token, role: r.role, lang });
+    return this._adopt({ code: r.code, token: r.token, role: r.role, lang, status: r.status });
   }
+  async decide(accept) { return (await this.api('POST', `/rooms/${this.session.code}/decision`, { accept })).result; }
   resume(session) { return this._adopt(session); }
   _adopt(s) { this.session = s; this.after = 0; this.seen = 0; this._first = true; return s; }
 
@@ -82,7 +83,7 @@ export class RoomClient {
       this.on.poll(r, { initial });
       if (this.now() - this.lastActivity > this.cfg.slowAfterMs) next = this.cfg.slowMs; // quiet room: poll less
     } catch (e) {
-      if ([401, 404, 410].includes(e.status)) { this.stop(); this._setState('ended'); this.on.ended(e.code); this._busy = false; return; }
+      if ([401, 403, 404, 410].includes(e.status)) { this.stop(); this._setState('ended'); this.on.ended(e.code); this._busy = false; return; }
       if (e.status === 429) next = Math.max(2000, (e.retryAfter || 3) * 1000);
       else { this._fails++; next = Math.min(this.cfg.maxBackoffMs, 1000 * 2 ** (this._fails - 1)); if (this._fails >= this.cfg.failsBeforeReconnecting) this._setState('reconnecting'); }
     }
