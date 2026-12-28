@@ -789,6 +789,8 @@ export async function initRooms(B, health = {}) {
   async function openShare(after) {
     const code = S.client.session.code, url = location.origin + '/?room=' + code;
     $('#shareCode').textContent = code; $('#shareLink').value = url; $('#shShareBtn').hidden = !navigator.share; S.afterShare = after || null;
+    const waitEl = $('#shWait');
+    if (waitEl) waitEl.textContent = health.rooms_ephemeral ? `${t('waiting_peer')} ${t('share_db_warn')}` : t('waiting_peer');
     $('#qrBox').replaceChildren(); openSheet('shShare');
     if (await loadQR()) { try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('#qrBox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); /*static*/ } catch (e) { /* link and code still work */ } }
   }
@@ -810,8 +812,23 @@ export async function initRooms(B, health = {}) {
   function maybeTour() { if (!ls.get(LSK.tour + S.role)) openTour(S.role); }
 
   // ================================================================== landing / join / resume
+  function extractRoomCode(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s) || s.includes('room=')) {
+      try {
+        const u = new URL(s.startsWith('http') ? s : `https://d.local/?${s.replace(/^[^?]*\?/, '')}`);
+        const q = u.searchParams.get('room');
+        if (q) s = q;
+      } catch {
+        const m = s.match(/[?&]room=([A-Za-z0-9]+)/i);
+        if (m) s = m[1];
+      }
+    }
+    return s.replace(/[\s-]+/g, '').toUpperCase();
+  }
   const errText = e => t(({
-    room_not_found: 'e_room_not_found',
+    room_not_found: health.rooms_ephemeral ? 'e_room_not_found_db' : 'e_room_not_found',
     room_full: 'e_room_full',
     room_expired: 'e_room_expired',
     rooms_disabled: 'e_rooms_off',
@@ -883,9 +900,9 @@ export async function initRooms(B, health = {}) {
       openShare();
     }
   }
-  async function joinRoom(code) {
+  async function joinRoom(rawCode) {
     if (S.creating) return;
-    landErr(''); code = (code || '').trim().toUpperCase();
+    landErr(''); const code = extractRoomCode(rawCode);
     if (code.length !== 6) { show('landing'); landErr(t('e_code')); return; }
     setCreating(true);
     let c, s;
@@ -966,7 +983,7 @@ export async function initRooms(B, health = {}) {
   document.body.dataset.rooms = 'on'; $('#roomsBtn').onclick = () => { applyI18n(); show('landing'); renderResume(); };
   $('#roomsBtn').textContent = t('talk_two'); // no database (or it is down): room UI stays hidden, single-device mode untouched
   if (params.get('solo') === '1') { show('solo'); return; }
-  const code = (params.get('room') || '').toUpperCase(), saved = loadSession();
+  const code = extractRoomCode(params.get('room') || ''), saved = loadSession();
   if (code && !(saved && saved.code === code)) { show('landing'); await joinRoom(code); return; }
   if (saved) { resumeRoom(saved); return; }
   show('landing'); renderResume();

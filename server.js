@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import * as budget from "./lib/budget.js";
 import * as llm from "./lib/llm.js";
-import { createRoomsRouter } from "./lib/rooms.js";
+import { createRoomsRouter, roomsStoreKind } from "./lib/rooms.js";
 import { securityHeaders } from "./lib/security.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,7 +19,8 @@ function isPrivateIp(ip) {
     ip.startsWith("192.168.") ||
     /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ||
     ip.startsWith("::ffff:10.") ||
-    ip.startsWith("::ffff:192.168.")
+    ip.startsWith("::ffff:192.168.") ||
+    /^::ffff:172\.(1[6-9]|2\d|3[01])\./.test(ip)
   );
 }
 
@@ -31,6 +32,11 @@ function clientIp(req) {
     .filter(Boolean);
   if (hops > 0 && xff.length >= hops) {
     return xff[xff.length - hops];
+  }
+  if (process.env.VERCEL) {
+    const realIp = String(req.get("x-real-ip") || "").trim();
+    if (realIp) return realIp;
+    if (xff.length) return xff[0];
   }
   const remote = req.socket?.remoteAddress || "?";
   if (xff.length && isPrivateIp(remote)) {
@@ -68,11 +74,14 @@ app.use("/api/transcribe", express.raw({ type: "*/*", limit: "3500000b" }));
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (req, res) => {
+  const store = roomsStoreKind();
   res.json({
     ok: true,
     llm: llm.configured(),
     model: llm.configured() ? llm.fastModel() : null,
     rooms: true,
+    rooms_store: store,
+    rooms_ephemeral: Boolean(process.env.VERCEL && store === "memory"),
     feedback_url: process.env.FEEDBACK_URL || "",
   });
 });
