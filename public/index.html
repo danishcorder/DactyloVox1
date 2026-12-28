@@ -17,7 +17,7 @@
 <div id="solo">
 <header class="top">
   <div class="brand">
-    <svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fd1ff"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#101830"/><path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke="url(#g)" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
+    <svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d99b16"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0b1d3d" stroke="#eab308" stroke-opacity="0.35" stroke-width="2"/><path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke="url(#g)" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
     <div><h1>Dactylo<b>Vox</b></h1><p>Hands in. Voice out.</p></div>
   </div>
   <div class="chips">
@@ -230,26 +230,42 @@
 <!-- ============ landing: choose how you talk ============ -->
 <div id="landing" class="screen" hidden>
   <div class="lwrap">
-    <div class="lbrand"><span class="logo" data-icon="logo"></span><h1>Dactylo<b>Vox</b></h1></div>
-    <p class="tagline" data-i18n="tagline"></p>
-    <h2 id="landTitle" data-i18n="land_title"></h2>
+    <header class="lhero-head">
+      <div class="lbrand">
+        <span class="logo" data-icon="logo"></span>
+        <div>
+          <h1>Dactylo<b>Vox</b></h1>
+          <p class="tagline" data-i18n="tagline"></p>
+        </div>
+      </div>
+      <div class="seg llang" role="group" aria-label="Language"><button type="button" id="uiEn" data-l="en">English</button><button type="button" id="uiUr" data-l="ur" lang="ur">اردو</button></div>
+    </header>
+
+    <div class="lhero-copy">
+      <h2 id="landTitle" data-i18n="land_title"></h2>
+    </div>
+
     <div class="rolecards">
       <button type="button" id="pickSigner" class="rolecard signer"><span class="pict" data-icon="hand"></span><b data-i18n="role_signer_big"></b><small data-i18n="role_signer_sub"></small></button>
       <button type="button" id="pickHearing" class="rolecard hearing"><span class="pict" data-icon="speech"></span><b data-i18n="role_hearing_big"></b><small data-i18n="role_hearing_sub"></small></button>
       <button type="button" id="pickVoice" class="rolecard voice"><span class="pict" data-icon="pain"></span><b data-i18n="voice_card_big"></b><small data-i18n="voice_card_sub"></small></button>
     </div>
-    <button type="button" id="resumeBtn" class="sec big" hidden></button>
-    <form id="joinForm" class="joinrow" autocomplete="off">
-      <label for="joinCode" data-i18n="have_code"></label>
-      <input id="joinCode" type="text" maxlength="6" autocapitalize="characters" spellcheck="false" inputmode="text" dir="ltr">
-      <button type="submit" class="go" data-i18n="join"></button>
-    </form>
-    <p id="landErr" class="err" role="alert"></p>
-    <div class="lfoot">
-      <div class="seg" role="group" aria-label="Language"><button type="button" id="uiEn" data-l="en">English</button><button type="button" id="uiUr" data-l="ur" lang="ur">اردو</button></div>
-      <button type="button" id="soloBtn" class="linkbtn" data-i18n="use_alone"></button>
-      <button type="button" id="todayBtn" class="linkbtn" data-i18n="today_btn"></button>
+
+    <button type="button" id="resumeBtn" class="sec big lresume" hidden></button>
+
+    <div class="lactions-grid">
+      <form id="joinForm" class="joinrow" autocomplete="off">
+        <label for="joinCode" data-i18n="have_code"></label>
+        <input id="joinCode" type="text" maxlength="6" autocapitalize="characters" spellcheck="false" inputmode="text" dir="ltr" placeholder="A1B2C3">
+        <button type="submit" class="go" data-i18n="join"></button>
+      </form>
+      <div class="lfoot-btns">
+        <button type="button" id="soloBtn" class="alt lnav-btn" data-i18n="use_alone"></button>
+        <button type="button" id="todayBtn" class="alt lnav-btn" data-i18n="today_btn"></button>
+      </div>
     </div>
+
+    <p id="landErr" class="err" role="alert"></p>
     <p class="safety" role="note" data-i18n="safety"></p>
     <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
   </div>
