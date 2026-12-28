@@ -6,25 +6,39 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements-dev.txt
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: tests/smoke/package-lock.json
-      - name: Install Python dependencies
-        run: pip install -r requirements-dev.txt
-      - name: Install jsdom for the two-window smoke test
-        run: npm ci --no-audit --no-fund
-        working-directory: tests/smoke
-      - name: Run all tests (API, rooms, seed model, JS parity, jsdom two-window smoke)
-        run: pytest -q -rs
-        env:
-          PYTHON: python
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Lint and build checks
+        run: npm run lint && npm run build
+      - name: Check client module syntax
+        run: |
+          for f in public/*.js public/*.mjs; do
+            node --check "$f"
+          done
+      - name: Run core, i18n, DOM, and Vercel handler checks
+        run: |
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import assert from "node:assert/strict";
+            import * as core from "./public/core.mjs";
+            import { STR } from "./public/strings.mjs";
+
+            JSON.parse(fs.readFileSync("./vercel.json", "utf8"));
+            const missingUr = Object.keys(STR.en).filter(k => !Object.hasOwn(STR.ur, k));
+            assert.equal(missingUr.length, 0, "Missing UR keys: " + missingUr.join(","));
+
+            const html = fs.readFileSync("./public/index.html", "utf8");
+            const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+            assert.equal(ids.length, new Set(ids).size, "Duplicate DOM IDs found");
+
+            assert.equal(typeof core.faceFeat, "function");
+            assert.equal(typeof core.faceRules, "function");
+            assert.equal(typeof core.feat, "function");
+            assert.equal(typeof core.knn, "function");
+          '

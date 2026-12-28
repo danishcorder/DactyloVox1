@@ -134,6 +134,10 @@ app.use("/api", createRoomsRouter(clientIp));
 app.use(express.static(path.join(__dirname, "public")));
 
 const port = Number.parseInt(process.env.PORT || "3000", 10) || 3000;
-app.listen(port, "0.0.0.0", () => {
-  console.log(`DactyloVox server listening on http://0.0.0.0:${port}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`DactyloVox server listening on http://0.0.0.0:${port}`);
+  });
+}
+
+export default app;
