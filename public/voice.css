@@ -5,10 +5,16 @@
 .vtitle{margin:0;font-size:1.15rem}
 .vmain{flex:1;display:flex;flex-direction:column;gap:14px;padding:12px 12px 8px;width:min(760px,100%);margin:0 auto;min-width:0}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.vsaid{background:#0e1528;border:2px solid var(--line);border-radius:18px;padding:14px 16px;min-height:92px;display:flex;align-items:center}
+.vsaid{background:#0e1528;border:2px solid var(--line);border-radius:18px;padding:14px 16px;min-height:92px;display:flex;flex-direction:column;gap:12px}
+.vsaid-body{display:flex;align-items:center;min-height:56px}
 .vsaid-text{margin:0;font-size:clamp(1.7rem,7vw,2.6rem);font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .vsaid-text.empty{color:var(--mut);font-size:1.1rem;font-weight:500}
 .vsaid-text.critical{color:#ffb3bd}
+.vsaid.attn{border-color:#ffd84d;box-shadow:0 0 0 4px rgba(255,216,77,.35)}
+.vsaid-actions{display:flex;flex-wrap:wrap;gap:8px}
+.vact,.vact-bell{min-height:44px!important;border-radius:12px;font-size:.94rem!important;padding:0 14px!important;display:inline-flex;align-items:center;gap:8px}
+.vact-bell{background:#1a2440;border:2px solid #ffd84d;color:#ffd84d;font-weight:700}
+.vact-bell:hover{background:#233156}
 .vpanel[hidden]{display:none}
 .vtiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .vtile:last-child:nth-child(odd){grid-column:1/-1}

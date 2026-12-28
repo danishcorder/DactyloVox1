@@ -58,6 +58,8 @@ const P = {
   face3: '<circle cx="12" cy="12" r="9.5"/><path d="M9 10h.01M15 10h.01M8.5 16c2-1.4 5-1.4 7 0"/>',
   face4: '<circle cx="12" cy="12" r="9.5"/><path d="M7.5 8l3 1M16.5 8l-3 1M9 11h.01M15 11h.01M8 17c1.4-2.6 6.6-2.6 8 0"/>',
   face5: '<circle cx="12" cy="12" r="9.5"/><path d="M7.5 8l3 1M16.5 8l-3 1M9 11h.01M15 11h.01M8 17c1.4-2.6 6.6-2.6 8 0M9 13.5v2.5M15 13.5v2.5"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/>',
+  expand: '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   logo: '<path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke-width="4.5"/>',
 };
 export const ICON_NAMES = Object.keys(P);

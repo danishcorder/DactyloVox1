@@ -12,18 +12,21 @@ const LSK = { lang: 'dactylovox.ui.lang', plain: 'dactylovox.ui.plain', cap: 'da
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 const DISPLAY = new Set(['sentence', 'reply', 'caption', 'board', 'pain']); // kinds shown as chat bubbles
 const QUICK = [['yes', 'check'], ['no', 'x'], ['wait', 'clock'], ['repeat', 'repeat'], ['slower', 'slow'], ['write', 'edit'], ['deaf', 'deaf']];
+const H_QUICK = ['yes', 'no', 'wait', 'ok', 'again'];
 const TOUR = { signer: [['hand', 'camera'], ['check', 'send'], ['speech', 'eye']], hearing: [['mic', 'keyboard'], ['check', 'send'], ['hand', 'speech']] };
 const HINTS = { nohand: ['hand', 'hint_nohand'], ok: ['check', 'hint_ok'], closer: ['near', 'hint_closer'], farther: ['far', 'hint_farther'], center: ['center', 'hint_center'], dark: ['moon', 'hint_dark'], bright: ['sun', 'hint_bright'], off: ['camera', 'camera_off'] };
 const VIB = { msg: [120, 80, 120], peer: [80], lost: [400], back: [80], ack: [200, 100, 200, 100, 500], sos: [300, 150, 300] };
 
 export async function initRooms(B, health = {}) {
-  const { $, $$, st, api, speak, startListening, labels, template, toast, hooks, tidy, stopDemo, drawHand, fitPts, video, switchTab } = B;
+  const { $, $$, st, api, speak, startListening, labels, template, toast, hooks, tidy, stopDemo, drawHand, fitPts, video, switchTab,
+    setTrackMode, startTeach, removeCustomGesture, getCustomList, expandCarePhrase } = B;
+  const normLang = l => (/^ur/i.test(String(l || '')) ? 'ur' : 'en');
   const S = {
-    lang: ls.get(LSK.lang) || (/^ur/i.test(navigator.language || '') ? 'ur' : 'en'), plain: ls.get(LSK.plain) === '1',
+    lang: normLang(ls.get(LSK.lang) || navigator.language), plain: ls.get(LSK.plain) === '1',
     speakOn: ls.get(LSK.speak) !== '0', mode: 'solo', role: null, client: null, entries: new Map(), sheet: null,
     peerOnline: false, peerEver: false, cursor: { delivered: 0, seen: 0 }, live: {}, ignoreLive: {}, conn: 'connected',
     draft: [], wid: 0, lastHeard: '', sos: null, pend: '', mic: null, lastFlash: 0, seenAt: 0, lastWordAt: 0, hand: 'nohand', luma: NaN, hintKey: '',
-    tourStep: 0, tourRole: 'signer', afterShare: null,
+    tourStep: 0, tourRole: 'signer', afterShare: null, creating: false, autoSend: false,
   };
   let voice = null; // voice-loss mode (see voice-ui.js); created after show() exists
   const t = makeT(() => S.lang, () => S.plain);
@@ -41,12 +44,15 @@ export async function initRooms(B, health = {}) {
     $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
     $$('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
     $$('[data-i18n-ph]').forEach(e => e.setAttribute('placeholder', t(e.dataset.i18nPh)));
+    $$('[data-i18n-title]').forEach(e => e.setAttribute('title', t(e.dataset.i18nTitle)));
     $$('.seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === S.lang)));
     if ($('#mPlain')) $('#mPlain').checked = S.plain;
-    renderQuick(); renderDraft(); renderStatus(); renderReceipt(); renderEmpty(); renderSos(); updateHint(true); micUI(); renderResume(); voice?.render();
+    renderQuick(); renderDraft(); renderStatus(); renderReceipt(); renderEmpty(); renderSos(); renderAutoSend(); renderTeachMine(); updateHint(true); micUI(); renderResume(); voice?.render();
+    onCamState(st.hl ? 'live' : st.demo ? 'demo' : 'off');
     if (S.sheet && S.sheet.id === 'tour') renderTour();
   }
   function setLang(l) {
+    l = normLang(l);
     S.lang = l; ls.set(LSK.lang, l); B.setLang?.(l);
     if (S.mode !== 'solo') setDoc(l);
     applyI18n();
@@ -71,24 +77,42 @@ export async function initRooms(B, health = {}) {
     moveStage(mode === 'signer');
     setDoc(mode === 'solo' ? 'en' : S.lang);
     if (mode === 'signer') {
-      hooks.word = onSignWord; hooks.unword = unSignWord; hooks.frame = onFrame; hooks.badge = onBadge;
-    } else { hooks.word = hooks.unword = hooks.frame = hooks.badge = null; }
+      hooks.word = onSignWord; hooks.unword = unSignWord; hooks.frame = onFrame; hooks.badge = onBadge; hooks.camState = onCamState;
+      onCamState(st.hl ? 'live' : st.demo ? 'demo' : 'off');
+    } else { hooks.word = hooks.unword = hooks.frame = hooks.badge = hooks.camState = null; }
     hooks.sheetOpen = () => !!S.sheet;
     if (mode === 'solo') switchTab(st.tab);
     else if (mode === 'signer' || mode === 'hearing') st.tab = 'converse';
     if (mode !== 'solo') applyI18n();
   }
 
-  // ------------------------------------------------------------------ sheets (dialogs)
+  // ------------------------------------------------------------------ sheets (dialogs) & focus trapping
+  const BG_MODES = ['#solo', '#landing', '#welcome', '#signer', '#hearing', '#voice'];
+  const getFocusable = root => [...root.querySelectorAll('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])')]
+    .filter(x => !x.disabled && !x.closest('[hidden]'));
+  function activeTrap() {
+    if (S.sheet && !S.sheet.hidden) return S.sheet;
+    const w = $('#waitApprove'); if (w && !w.hidden) return w;
+    const h = $('#hSosView'); if (h && !h.hidden) return h;
+    return null;
+  }
+  function syncInert() {
+    const trap = activeTrap();
+    for (const sel of BG_MODES) {
+      const el = $(sel);
+      if (el) el.inert = !!trap && !el.contains(trap);
+    }
+  }
   function openSheet(id) {
     closeSheet(); const el = $('#' + id); if (!el) return;
-    S.sheet = el; S.prevFocus = document.activeElement; el.hidden = false;
-    (el.querySelector('button:not([disabled]),textarea,input') || el).focus?.();
+    S.sheet = el; S.prevFocus = document.activeElement; el.hidden = false; syncInert();
+    const first = getFocusable(el)[0];
+    if (first) first.focus?.(); else { el.tabIndex = -1; el.focus?.(); }
     if (id === 'shVocab' || id === 'shFix') animate();
   }
   function closeSheet() {
-    if (!S.sheet) return;
-    const el = S.sheet; el.hidden = true; S.sheet = null;
+    if (!S.sheet) { syncInert(); return; }
+    const el = S.sheet; el.hidden = true; S.sheet = null; syncInert();
     if (el.id === 'shConfirm') { const r = S.confirmResolve; S.confirmResolve = null; r?.(false); }
     S.prevFocus?.focus?.();
   }
@@ -99,8 +123,19 @@ export async function initRooms(B, health = {}) {
   $('#cfNo').onclick = () => closeSheet();
   $$('#sheets [data-close]').forEach(b => { b.onclick = () => closeSheet(); });
   document.addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || !S.sheet) return;
-    e.preventDefault(); if (S.sheet.id === 'tour') endTour(); else closeSheet();
+    const trap = activeTrap();
+    if (!trap) return;
+    if (e.key === 'Escape' && S.sheet) {
+      e.preventDefault(); if (S.sheet.id === 'tour') endTour(); else closeSheet();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const list = getFocusable(trap);
+      if (!list.length) { e.preventDefault(); return; }
+      const first = list[0], last = list[list.length - 1], cur = document.activeElement;
+      if (e.shiftKey && (cur === first || !trap.contains(cur))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (cur === last || !trap.contains(cur))) { e.preventDefault(); first.focus(); }
+    }
   });
 
   // ------------------------------------------------------------------ alerts: visual + haptic, never sound-only
@@ -129,31 +164,102 @@ export async function initRooms(B, health = {}) {
     return 'online';
   }
   function renderStatus() {
-    voice?.status({ connected: !!(S.client && S.role === 'signer' && S.mode === 'voice'), peerOnline: S.peerOnline });
+    const code = S.client?.session?.code || '';
+    voice?.status({ connected: !!(S.client && S.role === 'signer' && S.mode === 'voice'), peerOnline: S.peerOnline, code });
     if (!S.role) return;
     const c = S.conn === 'reconnecting', cs = $(P('Conn'));
     cs.className = 'stat ' + (c ? 'bad' : 'good'); setIcon(cs.querySelector('.ico'), c ? 'wifioff' : 'wifi'); $(P('ConnTxt')).textContent = t(c ? 'conn_retry' : 'conn_ok');
     const ps = peerState(), pe = $(P('Peer'));
     pe.className = 'stat p-' + ps; $(P('PeerTxt')).textContent = t('peer_' + ps);
+    const rc = $(P('RoomCode'));
+    if (rc) { rc.textContent = code ? `${t('room_label')} · ${code}` : ''; rc.disabled = !code; }
   }
+  ['#sRoomCode', '#hRoomCode'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.onclick = () => { if (S.client?.session?.code) openShare(); };
+  });
   setInterval(() => { if (S.role) renderStatus(); }, 1000);
 
   // ------------------------------------------------------------------ conversation log
   S.rc = mk('div', 'receipt');
+  function fmtTime(iso) {
+    try {
+      const d = iso ? new Date(iso) : new Date();
+      return d.toLocaleTimeString(S.lang === 'ur' ? 'ur-PK' : undefined, { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return ''; }
+  }
   function renderEmpty() {
     if (!S.role) return;
-    const log = logEl(); let e = log.querySelector('.emptylog');
+    const log = logEl(); let e = log.querySelector('.emptylog-wrap');
     if (S.entries.size) { e?.remove(); return; }
-    if (!e) { e = mk('p', 'emptylog'); log.append(e); }
-    e.textContent = t('log_empty_' + S.role);
+    if (!e) {
+      e = mk('div', 'emptylog-wrap');
+      const iconBox = mk('div', 'empty-ico'); setIcon(iconBox, S.role === 'signer' ? 'speech' : 'hand', 36);
+      const title = mk('p', 'emptylog');
+      const sub = mk('p', 'emptylog-sub');
+      e.append(iconBox, title, sub);
+      log.append(e);
+    }
+    e.querySelector('.emptylog').textContent = t('log_empty_' + S.role);
+    e.querySelector('.emptylog-sub').textContent = S.role === 'signer' ? t('chat_empty_sub') : '';
   }
+  let bigCard = { text: '', lang: 'en' };
+  function openBigCard(text, msgLang) {
+    text = (text || '').trim();
+    if (!text) return;
+    bigCard = { text, lang: normLang(msgLang || S.lang) };
+    const box = $('#bcText');
+    box.textContent = text;
+    box.lang = bigCard.lang;
+    box.dir = LANG_DIR[bigCard.lang] || 'auto';
+    openSheet('shBigCard');
+  }
+  if ($('#bcSpeak')) $('#bcSpeak').onclick = () => { unlockAudio(); if (bigCard.text) speak(bigCard.text, bigCard.lang); };
+
   function bubble(m, mine) {
     const vk = m.kind === 'board' || m.kind === 'pain', info = vk ? staffInfo(m.kind, m.text) : null;
     const d = mk('div', 'bub ' + (mine ? 'mine' : 'theirs') + ' r-' + m.role + (vk ? ' k-voice' : '') + (m.kind === 'pain' ? ' k-pain' : '') + (info?.critical ? ' k-crit' : '')); d.dataset.cid = m.client_id;
-    const who = mk('div', 'who'); who.append(ico(vk ? 'pain' : m.role === 'signer' ? 'hand' : 'speech'), mk('span', null, vk ? t('voice_who') : t('who_' + m.role) + (mine ? ' ' + t('you') : '')));
+    const who = mk('div', 'who');
+    const whoLeft = mk('span', 'who-name');
+    whoLeft.append(ico(vk ? 'pain' : m.role === 'signer' ? 'hand' : 'speech'), mk('span', null, vk ? t('voice_who') : t('who_' + m.role) + (mine ? ' ' + t('you') : '')));
+    const ts = mk('time', 'bub-time', fmtTime(m.created_at));
+    who.append(whoLeft, ts);
     const p = mk('p', 'txt', m.text); p.dir = 'auto'; p.lang = m.lang || 'en'; // textContent: received text is never parsed as HTML
     d.append(who, p);
     if (vk && !mine && S.role === 'hearing') { const b = mk('button', 'ackbtn primary', t('voice_ack_btn')); b.type = 'button'; b.onclick = () => ackMessage(m.client_id); d.append(b); }
+    const foot = mk('div', 'bub-foot');
+    const trBtn = mk('button', 'bub-act'); trBtn.type = 'button'; trBtn.setAttribute('aria-pressed', 'false');
+    const trLbl = mk('span', null, t('translate_btn')); trLbl.dataset.i18n = 'translate_btn';
+    trBtn.append(ico('globe'), trLbl);
+    let trEl = null;
+    trBtn.onclick = async () => {
+      if (trEl && trEl.textContent) {
+        trEl.hidden = !trEl.hidden;
+        trBtn.setAttribute('aria-pressed', String(!trEl.hidden));
+        return;
+      }
+      const hasUr = /[\u0600-\u06ff]/.test(m.text);
+      const src = m.lang ? normLang(m.lang) : (hasUr ? 'ur' : 'en');
+      const to = src !== S.lang ? S.lang : (src === 'ur' ? 'en' : 'ur');
+      trBtn.disabled = true; trLbl.textContent = t('translating');
+      try {
+        const r = await api('translate', { text: m.text, to });
+        if (r?.text) {
+          trEl = mk('p', 'tr-txt', r.text);
+          trEl.dir = LANG_DIR[to] || 'auto';
+          trEl.lang = to;
+          p.after(trEl);
+          trBtn.setAttribute('aria-pressed', 'true');
+        } else toast(t('e_generic'));
+      } catch (e) { toast(t('e_generic')); }
+      finally { trBtn.disabled = false; trLbl.textContent = t('translate_btn'); }
+    };
+    const bigBtn = mk('button', 'bub-act'); bigBtn.type = 'button';
+    const bigLbl = mk('span', null, t('show_big')); bigLbl.dataset.i18n = 'show_big';
+    bigBtn.append(ico('expand'), bigLbl);
+    bigBtn.onclick = () => openBigCard(m.text, m.lang || S.lang);
+    foot.append(trBtn, bigBtn);
+    d.append(foot);
     return d;
   }
   // staff acknowledges a patient message: one ack message, the bubble shows it, a pending alert for it closes
@@ -161,13 +267,13 @@ export async function initRooms(B, health = {}) {
     const e = S.entries.get(cid); if (!e || e.acked) return; e.acked = true;
     S.client?.send('ack', t('voice_ack_text'), S.lang);
     if (e.el) { e.el.classList.add('acked'); e.el.querySelector('.ackbtn')?.replaceWith(mk('span', 'ackdone', '✓ ' + t('voice_acknowledged'))); }
-    if (S.alertMsg === cid) { S.alertMsg = null; $('#hSosView').hidden = true; stopSiren(); }
+    if (S.alertMsg === cid) { S.alertMsg = null; $('#hSosView').hidden = true; syncInert(); stopSiren(); }
   }
   S.stick = true;
   const stickBottom = () => { if (!S.role || !S.stick) return; const l = logEl(); requestAnimationFrame(() => { l.scrollTop = l.scrollHeight; }); };
   function addEntry(m, mine) {
     if (!DISPLAY.has(m.kind)) return null;
-    const log = logEl(); log.querySelector('.emptylog')?.remove();
+    const log = logEl(); log.querySelector('.emptylog-wrap')?.remove(); log.querySelector('.emptylog')?.remove();
     const near = S.stick;
     const el = bubble(m, mine); m.el = el; S.entries.set(m.client_id, m); log.append(el);
     if (mine || near) log.scrollTop = log.scrollHeight; else $(P('Jump')).hidden = false; // never jump while someone is reading
@@ -204,7 +310,7 @@ export async function initRooms(B, health = {}) {
     const e = S.entries.get(msg.client_id); if (e) { e.id = msg.id; e.status = msg.status; renderReceipt(); }
     if (S.sos && S.sos.cid === msg.client_id && msg.id) S.sos.id = msg.id;
   }
-  function onEnded(code) { $('#waitApprove').hidden = true; if (S.role) leaveToLanding(t(code === 'rejected' ? 't_rejected' : 't_ended')); }
+  function onEnded(code) { $('#waitApprove').hidden = true; syncInert(); if (S.role) leaveToLanding(t(code === 'rejected' ? 't_rejected' : 't_ended')); }
   // join approval: the joiner waits behind an overlay, the opener gets an Accept / Reject prompt that cannot be dismissed by accident
   function askJoin() { vib(VIB.msg); beepOnce(); openSheet('shJoin'); }
   async function decideJoin(accept) {
@@ -214,11 +320,11 @@ export async function initRooms(B, health = {}) {
     if (accept) after?.(); else openShare(after); // accepted: carry on with the first-run tour; rejected: show the invite again for the next person
   }
   $('#jnAccept').onclick = () => decideJoin(true); $('#jnReject').onclick = () => decideJoin(false);
-  $('#waitCancel').onclick = async () => { try { await S.client?.leave(); } catch (e) { /* ignore */ } $('#waitApprove').hidden = true; leaveToLanding(''); };
+  $('#waitCancel').onclick = async () => { try { await S.client?.leave(); } catch (e) { /* ignore */ } $('#waitApprove').hidden = true; syncInert(); leaveToLanding(''); };
   function onPoll(r, { initial }) {
     if (!S.role || !S.client) return;
-    if (r.status === 'pending') { $('#waitApprove').hidden = false; return; }       // not accepted yet: nothing else may happen
-    $('#waitApprove').hidden = true;
+    if (r.status === 'pending') { $('#waitApprove').hidden = false; syncInert(); return; }       // not accepted yet: nothing else may happen
+    if (!$('#waitApprove').hidden) { $('#waitApprove').hidden = true; syncInert(); }
     if (r.pending_join) { if ($('#shJoin').hidden && Date.now() - (S.decidedAt || 0) > 2500) askJoin(); } else if (!$('#shJoin').hidden) closeSheet();
     const was = S.peerOnline;
     S.peerOnline = !!r.peer_online; if (S.peerOnline) S.peerEver = true; S.cursor = r.peer_cursor || S.cursor; S.live = r.live || {};
@@ -280,7 +386,72 @@ export async function initRooms(B, health = {}) {
   }
 
   // ================================================================== SIGNER
+  function renderAutoSend() {
+    const b = $('#sAutoSend');
+    if (b) b.setAttribute('aria-pressed', String(!!S.autoSend));
+  }
+  if ($('#sAutoSend')) {
+    $('#sAutoSend').onclick = () => {
+      S.autoSend = !S.autoSend;
+      renderAutoSend();
+    };
+  }
+  $$('#sTrackSeg [data-track]').forEach(b => {
+    b.onclick = () => setTrackMode?.(b.dataset.track);
+  });
+  function renderTeachMine() {
+    const box = $('#stMine');
+    if (!box) return;
+    const list = getCustomList ? getCustomList() : [];
+    if (!list.length) {
+      box.replaceChildren(mk('span', 'mut', t('teach_none')));
+      return;
+    }
+    box.replaceChildren(...list.map(it => {
+      const sp = mk('span', 'chipx');
+      const kindTxt = t(it.kind === 'face' ? 'teach_kind_face' : 'teach_kind_hand');
+      sp.textContent = `${it.label} · ${kindTxt} (${it.count}) `;
+      const rmBtn = mk('b', null, '×');
+      rmBtn.title = t('remove_word');
+      rmBtn.setAttribute('role', 'button');
+      rmBtn.tabIndex = 0;
+      const rm = () => { removeCustomGesture?.(it.label, it.kind); };
+      rmBtn.onclick = rm;
+      rmBtn.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); rm(); } };
+      sp.append(rmBtn);
+      return sp;
+    }));
+  }
+  if ($('#sTeachBtn')) {
+    $('#sTeachBtn').onclick = () => {
+      renderTeachMine();
+      if ($('#stTeachBar')) $('#stTeachBar').style.width = '0';
+      openSheet('shTeach');
+    };
+  }
+  $$('#stPresetRow [data-preset]').forEach(b => {
+    b.onclick = () => {
+      if ($('#stWord')) {
+        $('#stWord').value = b.dataset.preset;
+        $('#stWord').focus();
+      }
+    };
+  });
+  if ($('#stRecord')) {
+    $('#stRecord').onclick = () => {
+      const word = $('#stWord')?.value.trim();
+      const kind = $('#stKind')?.value || 'hand';
+      if (!word) { toast(t('teach_need_word')); $('#stWord')?.focus(); return; }
+      if (startTeach?.(word, kind)) closeSheet();
+    };
+  }
   function onSignWord(label) {
+    if (S.autoSend) {
+      const sentence = expandCarePhrase ? expandCarePhrase(label, S.lang) : label;
+      sendOwn('sentence', sentence);
+      toast(t('t_sent'));
+      return;
+    }
     S.draft.push({ id: ++S.wid, label }); S.client?.send('word', label, S.lang); renderDraft(); pushDraft();
   }
   function unSignWord(label) {
@@ -296,15 +467,74 @@ export async function initRooms(B, health = {}) {
       fix.onclick = () => openFix(i); chip.append(mk('span', 'w2', d.label), fix); box.append(chip);
     });
     $('#sDone').disabled = !S.draft.length;
+    if ($('#sDraftClear')) $('#sDraftClear').hidden = !S.draft.length;
   }
+  if ($('#sDraftClear')) $('#sDraftClear').onclick = () => { S.draft = []; renderDraft(); pushDraft(); };
+  if ($('#sShowBig')) $('#sShowBig').onclick = () => {
+    const typed = $('#sChatInput')?.value.trim();
+    const drafted = S.draft.length ? tidy(S.draft.map(d => d.label)) : '';
+    const last = lastOwn()?.text || [...S.entries.values()].pop()?.text || '';
+    const text = typed || drafted || last;
+    if (!text) { toast(t('draft_empty')); return; }
+    openBigCard(text, S.lang);
+  };
   function renderQuick() {
     const box = $('#sQuick'); box.replaceChildren();
     for (const [k, icon] of QUICK) {
-      const b = mk('button', 'qbtn'); b.type = 'button'; b.dataset.q = k; b.setAttribute('aria-label', t('q_' + k + '_t'));
+      const b = mk('button', 'qbtn'); b.type = 'button'; b.dataset.q = k;
+      b.setAttribute('aria-label', t('q_' + k + '_t'));
+      b.title = t('q_' + k + '_t');
       b.append(ico(icon), mk('span', null, t('q_' + k))); b.onclick = () => { sendOwn('reply', t('q_' + k + '_t')); vib(40); renderReplies([]); };
       box.append(b);
     }
+    const hBox = $('#hQuick');
+    if (hBox) {
+      hBox.replaceChildren();
+      for (const k of H_QUICK) {
+        const b = mk('button', 'hqbtn', t('hq_' + k)); b.type = 'button'; b.title = t('hq_' + k + '_t');
+        b.onclick = () => { sendOwn('caption', t('hq_' + k + '_t')); };
+        hBox.append(b);
+      }
+    }
   }
+  $('#sQuickToggle').onclick = () => {
+    const q = $('#sQuick'), btn = $('#sQuickToggle');
+    const open = q.hidden;
+    q.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  };
+  $('#sChatInput').oninput = e => {
+    if (!S.draft.length) S.client?.setLive(e.target.value);
+  };
+  $('#sComposerForm').onsubmit = e => {
+    e.preventDefault();
+    const inp = $('#sChatInput'), txt = inp.value.trim();
+    if (!txt) return;
+    sendOwn('sentence', txt);
+    inp.value = '';
+    if (!S.draft.length) S.client?.setLive('', true);
+  };
+  let sMicCtl = null;
+  function stopSignerMic() {
+    if (sMicCtl) { const c = sMicCtl; sMicCtl = null; c.stop(); }
+    const b = $('#sMicBtn');
+    if (b) { b.setAttribute('aria-pressed', 'false'); b.classList.remove('on'); }
+  }
+  $('#sMicBtn').onclick = () => {
+    const b = $('#sMicBtn');
+    if (sMicCtl) { stopSignerMic(); return; }
+    unlockAudio();
+    const ctl = startListening({
+      lang: S.lang,
+      onInterim: txt => { $('#sChatInput').value = txt; if (!S.draft.length) S.client?.setLive(txt); },
+      onFinal: txt => { const cur = $('#sChatInput').value.trim(); const next = txt.trim(); $('#sChatInput').value = cur ? (next || cur) : next; $('#sChatInput').focus(); },
+      onEnd: () => { if (sMicCtl === ctl || !ctl.active) stopSignerMic(); },
+      onError: e => { toast(t(e === 'none' ? 't_mic_none' : 't_mic_denied')); stopSignerMic(); },
+    });
+    sMicCtl = ctl.active ? ctl : null;
+    b.setAttribute('aria-pressed', String(!!sMicCtl));
+    b.classList.toggle('on', !!sMicCtl);
+  };
   function renderReplies(list) {
     const box = $('#sReplies'); box.replaceChildren();
     stickBottom();
@@ -345,8 +575,17 @@ export async function initRooms(B, health = {}) {
   }
   function paintCanvases(root, ts) {
     root.querySelectorAll('canvas[data-l]').forEach(c => {
-      const f = template(c.dataset.l), g = c.getContext('2d'); if (!f || !g) return;
-      g.clearRect(0, 0, 72, 72); drawHand(g, fitPts(f, 72, 72, .1).map(([x, y]) => [x, y + (RM() ? 0 : Math.sin(ts / 350) * 1.6)]), { lw: 2, glow: 4, dots: false });
+      const f = template(c.dataset.l), g = c.getContext('2d'); if (!g) return;
+      g.clearRect(0, 0, 72, 72);
+      if (f) {
+        drawHand(g, fitPts(f, 72, 72, .1).map(([x, y]) => [x, y + (RM() ? 0 : Math.sin(ts / 350) * 1.6)]), { lw: 2, glow: 4, dots: false });
+      } else {
+        g.save(); g.strokeStyle = '#a78bfa'; g.lineWidth = 2.5;
+        g.beginPath(); g.arc(36, 36, 22, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#4fd1ff'; g.beginPath(); g.arc(28, 31, 3, 0, 7); g.arc(44, 31, 3, 0, 7); g.fill();
+        g.strokeStyle = '#5cf2a0'; g.beginPath(); g.arc(36, 39, 10, .15 * Math.PI, .85 * Math.PI); g.stroke();
+        g.restore();
+      }
     });
   }
   function animate() {
@@ -357,7 +596,12 @@ export async function initRooms(B, health = {}) {
   }
   $('#sVocabBtn').onclick = () => { const g = $('#vcGrid'); g.replaceChildren(); fillSigns(g, l => { onSignWord(l); toast(t('added', { word: l })); }); openSheet('shVocab'); };
   // camera hints: hand framing, distance, light
-  function onFrame(p, AR) { S.hand = handHint(p, AR); updateHint(); }
+  function onFrame(p, AR, flm) {
+    if (p && st.trackMode !== 'face') S.hand = handHint(p, AR);
+    else if (flm && st.trackMode !== 'hand') S.hand = 'ok';
+    else S.hand = 'nohand';
+    updateHint();
+  }
   function updateHint(force) {
     const key = (!st.hl && !st.demo) ? 'off' : st.demo ? 'ok' : (lightHint(S.luma) !== 'ok' ? lightHint(S.luma) : S.hand);
     if (key === S.hintKey && !force) return; S.hintKey = key;
@@ -370,8 +614,28 @@ export async function initRooms(B, health = {}) {
   }
   setInterval(sampleLight, 700);
   setInterval(() => { if (S.mode === 'signer') updateHint(); }, 500);
+  function onCamState(state) {
+    const b = $('#sCamBadge'), txt = $('#sCamBadgeTxt');
+    if (!b || !txt) return;
+    const s = state || 'off';
+    b.dataset.state = s;
+    txt.textContent = t(s === 'live' ? 'cam_active' : s === 'demo' ? 'cam_demo' : 'cam_waiting');
+  }
   function onBadge(label, src, p) {
     const r = $('#holdRing'); r.classList.toggle('on', p > 0); $('#hrVal').style.strokeDashoffset = String(100 * (1 - p)); $('#hrLabel').textContent = p > 0 ? label : '';
+    const live = $('#sRecLive'), rw = $('#sRecWord'), rm = $('#sRecMeta'), bar = $('#sRecBar');
+    if (!live) return;
+    const active = p > 0 && label && label !== '–' && label !== '?';
+    live.dataset.active = String(active);
+    if (active) {
+      rw.textContent = `${t('rec_detecting')}: ${label}`;
+      rm.textContent = `${Math.round(p * 100)}%`;
+      bar.style.width = `${Math.min(100, Math.round(p * 100))}%`;
+    } else {
+      rw.textContent = t('rec_listening');
+      rm.textContent = '';
+      bar.style.width = '0%';
+    }
   }
   // SOS (signer side): visual states only
   $('#sSosBtn').onclick = () => {
@@ -434,18 +698,33 @@ export async function initRooms(B, health = {}) {
   function stopSiren() { clearInterval(S.siren); S.siren = null; vib(0); }
   function showSosAlert(m) {
     S.alertMsg = null; $('#hSosTitle').textContent = t('sos_title'); $('#hHelping').textContent = t('im_helping');
-    $('#hSosText').textContent = t('sos_incoming'); $('#hSosView').hidden = false; startSiren(); $('#hHelping').focus();
+    $('#hSosText').textContent = t('sos_incoming'); $('#hSosView').hidden = false; syncInert(); startSiren(); $('#hHelping').focus();
   }
   function beepOnce() { try { const ac = S.ac; if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = 660; g.gain.value = .25; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + .2); } catch (e) { /* no audio */ } }
+  function bell() {
+    unlockAudio(); flash(); vib([120, 60, 120]);
+    try {
+      const ac = S.ac; if (!ac) return;
+      const now = ac.currentTime;
+      [[523.25, 0, 0.14], [659.25, 0.14, 0.22]].forEach(([freq, off, dur]) => {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'sine'; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.001, now + off);
+        g.gain.exponentialRampToValueAtTime(0.28, now + off + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + off + dur);
+        o.connect(g); g.connect(ac.destination); o.start(now + off); o.stop(now + off + dur + 0.02);
+      });
+    } catch (e) { /* no audio */ }
+  }
   // a patient message arrived on the staff phone: visual + sound + vibration; critical ones take over the screen until acknowledged
   function staffAlert(m) {
     const info = staffInfo(m.kind, m.text); flash(); hearingCue(); beepOnce(); vib(info.critical ? VIB.sos : VIB.msg);
     if (!info.critical) return;
     S.alertMsg = m.client_id; $('#hSosTitle').textContent = t('voice_alert_title'); $('#hSosText').textContent = m.text; $('#hHelping').textContent = t('voice_ack_btn');
-    $('#hSosView').hidden = false; startSiren(); $('#hHelping').focus();
+    $('#hSosView').hidden = false; syncInert(); startSiren(); $('#hHelping').focus();
   }
   $('#hHelping').onclick = () => {
-    const id = S.alertMsg; S.alertMsg = null; $('#hSosView').hidden = true; stopSiren();
+    const id = S.alertMsg; S.alertMsg = null; $('#hSosView').hidden = true; syncInert(); stopSiren();
     if (id) ackMessage(id); else S.client?.send('ack', t('helping_text'), S.lang);
   };
 
@@ -468,7 +747,8 @@ export async function initRooms(B, health = {}) {
   // teach a new sign from the signer screen (reuses the existing 30-sample few-shot recorder)
   $('#mTeach').onclick = () => {
     const l = $('#mLabel').value.trim(); if (!l) { toast(t('teach_need_word')); return; }
-    $('#label').value = l; closeSheet(); $('#teach').click(); $('#mLabel').value = '';
+    closeSheet();
+    if (startTeach ? startTeach(l, 'hand') : false) $('#mLabel').value = '';
   };
   $('#mTour').onclick = () => { closeSheet(); openTour(S.role); };
   ['#sTourBtn', '#hTourBtn'].forEach(s => { $(s).onclick = () => openTour(S.role); });
@@ -530,7 +810,27 @@ export async function initRooms(B, health = {}) {
   function maybeTour() { if (!ls.get(LSK.tour + S.role)) openTour(S.role); }
 
   // ================================================================== landing / join / resume
-  const errText = e => t(({ room_not_found: 'e_room_not_found', room_full: 'e_room_full', room_expired: 'e_room_expired', rooms_disabled: 'e_rooms_off', db_unavailable: 'e_rooms_off' })[e.code] || 'e_generic');
+  const errText = e => t(({
+    room_not_found: 'e_room_not_found',
+    room_full: 'e_room_full',
+    room_expired: 'e_room_expired',
+    rooms_disabled: 'e_rooms_off',
+    db_unavailable: 'e_rooms_off',
+    rate_limited: 'e_rate_limited',
+    network: 'e_network',
+  })[e?.code] || 'e_generic');
+  function safeReplaceUrl() {
+    try { history.replaceState(null, '', location.pathname); } catch (e) { /* restricted iframe */ }
+  }
+  function setCreating(on) {
+    S.creating = on;
+    ['#pickSigner', '#pickHearing', '#vStaffBtn'].forEach(sel => {
+      const el = $(sel);
+      if (!el) return;
+      el.disabled = on;
+      if (on) el.setAttribute('aria-busy', 'true'); else el.removeAttribute('aria-busy');
+    });
+  }
   function landErr(msg) { $('#landErr').textContent = msg || ''; }
   function renderResume() {
     const s = loadSession(), b = $('#resumeBtn'); b.hidden = !s || S.mode !== 'landing'; if (s) b.textContent = t('resume_btn', { code: s.code });
@@ -538,17 +838,19 @@ export async function initRooms(B, health = {}) {
   function stopCamera() {
     try { video?.srcObject?.getTracks().forEach(x => x.stop()); } catch (e) { /* ignore */ }
     if (video) video.srcObject = null; st.hl = null; $('#overlay').hidden = false; $('#start').disabled = false; $('#status').textContent = '';
+    onCamState('off');
   }
   function resetRoomState() {
-    S.client?.stop(); S.client = null; micStop(); stopSiren(); stopDemo?.(false); closeSheet(); S.entries.clear(); S.draft = []; S.sos = null; S.pend = '';
-    S.live = {}; S.ignoreLive = {}; S.cursor = { delivered: 0, seen: 0 }; S.peerOnline = false; S.peerEver = false; S.conn = 'connected'; S.seenAt = 0; S.lastHeard = '';
-    ['#sLog', '#hLog'].forEach(s => $(s).replaceChildren()); S.rc.remove(); $('#hSosView').hidden = true; $('#sSos').hidden = true; $('#sBanner').hidden = true;
+    S.client?.stop(); S.client = null; micStop(); stopSignerMic(); stopSiren(); stopDemo?.(false); closeSheet(); S.entries.clear(); S.draft = []; S.sos = null; S.pend = '';
+    S.live = {}; S.ignoreLive = {}; S.cursor = { delivered: 0, seen: 0 }; S.peerOnline = false; S.peerEver = false; S.conn = 'connected'; S.seenAt = 0; S.lastHeard = ''; S.autoSend = false; renderAutoSend();
+    ['#sLog', '#hLog'].forEach(s => $(s).replaceChildren()); S.rc.remove(); $('#hSosView').hidden = true; $('#waitApprove').hidden = true; syncInert(); $('#sSos').hidden = true; $('#sBanner').hidden = true;
     $('#sLive').hidden = true; $('#hSigning').hidden = true; $('#hHeard').hidden = true; renderReplies([]);
+    if ($('#sChatInput')) $('#sChatInput').value = '';
     if (S.mode === 'signer') stopCamera();
     S.role = null;
   }
   function leaveToLanding(msg) {
-    clearSession(); resetRoomState(); history.replaceState(null, '', location.pathname); show('landing'); landErr(msg || ''); renderResume();
+    clearSession(); resetRoomState(); safeReplaceUrl(); show('landing'); landErr(msg || ''); renderResume();
   }
   function enterRole(role, opts = {}) {
     S.role = role; show(role); S.client.start(); renderDraft(); renderQuick(); renderEmpty(); renderStatus(); updateHint(true);
@@ -557,19 +859,50 @@ export async function initRooms(B, health = {}) {
     micUI();
   }
   async function createRoom(role) {
-    unlockAudio(); landErr('');
+    if (S.creating) return;
+    unlockAudio(); landErr(''); setCreating(true);
+    let c, s;
     try {
-      const c = makeClient(); const s = await c.create(role, S.lang); S.client = c; saveSession({ ...s, at: Date.now() }); history.replaceState(null, '', location.pathname);
+      c = makeClient();
+      s = await c.create(role, normLang(S.lang));
+    } catch (e) {
+      console.error('createRoom failed', e);
+      setCreating(false);
+      landErr(errText(e));
+      return;
+    }
+    setCreating(false);
+    S.client = c;
+    saveSession({ ...s, at: Date.now() });
+    safeReplaceUrl();
+    try {
       enterRole(role, { creator: true });
-    } catch (e) { landErr(errText(e)); }
+    } catch (e) {
+      console.error('enterRole failed after room creation', e);
+      show(role);
+      openShare();
+    }
   }
   async function joinRoom(code) {
+    if (S.creating) return;
     landErr(''); code = (code || '').trim().toUpperCase();
     if (code.length !== 6) { show('landing'); landErr(t('e_code')); return; }
+    setCreating(true);
+    let c, s;
     try {
-      const c = makeClient(); const s = await c.join(code, S.lang); S.client = c; saveSession({ ...s, at: Date.now() }); history.replaceState(null, '', location.pathname);
-      showWelcome(s.role);
-    } catch (e) { show('landing'); $('#joinCode').value = code; landErr(errText(e)); }
+      c = makeClient();
+      s = await c.join(code, normLang(S.lang));
+    } catch (e) {
+      console.error('joinRoom failed', e);
+      setCreating(false);
+      show('landing'); $('#joinCode').value = code; landErr(errText(e));
+      return;
+    }
+    setCreating(false);
+    S.client = c;
+    saveSession({ ...s, at: Date.now() });
+    safeReplaceUrl();
+    showWelcome(s.role);
   }
   function showWelcome(role) {
     show('welcome'); S.role = role; $('#wRole').className = 'rolebadge ' + role; setIcon($('#wIcon'), role === 'signer' ? 'hand' : 'speech');
@@ -588,27 +921,41 @@ export async function initRooms(B, health = {}) {
   $('#soloBtn').onclick = () => show('solo');
   $('#todayBtn').onclick = () => openSheet('shToday');
   voice = initVoice({ $, $$, t, lang: () => S.lang, setLang, speak, toast, toLanding: () => { show('landing'); renderResume(); },
-    canConnect: () => !!health.rooms, send: (kind, text) => !!(S.client && S.role === 'signer' && S.mode === 'voice' && sendOwn(kind, text)),
-    connect: connectStaff, disconnect: disconnectStaff });
+    canConnect: () => health.rooms !== false, send: (kind, text) => !!(S.client && S.role === 'signer' && S.mode === 'voice' && sendOwn(kind, text)),
+    connect: connectStaff, disconnect: disconnectStaff,
+    showBig: (text, l) => openBigCard(text, l), bell,
+    showInvite: () => { if (S.client?.session?.code) openShare(); } });
   async function connectStaff() { // the person who cannot speak opens a room; the staff phone joins with the code or QR
-    unlockAudio();
+    if (S.creating) return;
+    unlockAudio(); setCreating(true);
+    let c, s;
     try {
-      const c = makeClient(); const s = await c.create('signer', S.lang); S.client = c; S.role = 'signer'; saveSession({ ...s, at: Date.now(), voice: true });
-      history.replaceState(null, '', location.pathname); c.start(); renderStatus(); openShare();
-    } catch (e) { toast(errText(e)); }
+      c = makeClient();
+      s = await c.create('signer', normLang(S.lang));
+    } catch (e) {
+      console.error('connectStaff failed', e);
+      setCreating(false);
+      toast(errText(e));
+      return;
+    }
+    setCreating(false);
+    S.client = c; S.role = 'signer'; saveSession({ ...s, at: Date.now(), voice: true });
+    safeReplaceUrl(); c.start(); renderStatus(); openShare();
   }
   async function disconnectStaff() {
     if (!await confirmDlg(t('confirm_leave'), t('leave_yes'))) return;
     try { await S.client.leave(); } catch (e) { /* ignore */ }
-    clearSession(); resetRoomState(); voice.status({ connected: false, peerOnline: false, ever: false });
+    clearSession(); resetRoomState(); voice.status({ connected: false, peerOnline: false, ever: false, code: '' });
   }
   $('#pickVoice').onclick = () => { unlockAudio(); show('voice'); voice.open(); };
   $('#uiEn').onclick = () => setLang('en'); $('#uiUr').onclick = () => setLang('ur');
 
   // ------------------------------------------------------------------ boot decision
-  paintIcons(document); setDoc('en');
+  hooks.showBig = (text, l) => openBigCard(text, l);
+  hooks.onTeachDone = () => renderTeachMine();
+  paintIcons(document); setDoc('en'); applyI18n(); setDoc('en');
   const params = new URLSearchParams(location.search);
-  if (!health.rooms) {
+  if (health.rooms === false) {
     $('#roomsBtn').hidden = true;
     if (params.get('solo') === '1') { show('solo'); return; }
     show('landing'); $('#resumeBtn').hidden = true;

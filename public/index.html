@@ -5,6 +5,9 @@
 <meta name="description" content="Real-time hand-gesture to speech for people with hearing and speech disabilities. Few-shot learning, Groq-powered AI, English and Urdu.">
 <meta name="theme-color" content="#070b16">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101830'/%3E%3Cpath d='M20 44V26m8 18V16m8 28V18m8 26V24M16 36l-2-6' stroke='%234fd1ff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/rooms.css">
 <link rel="stylesheet" href="/voice.css">
@@ -53,6 +56,7 @@
 <section class="right">
   <nav class="tabs" role="tablist" aria-label="Modes">
     <button role="tab" id="callTab" aria-controls="tab-converse" aria-selected="false" data-tab="converse">Call</button>
+    <button role="tab" id="careTab" aria-controls="tab-care" aria-selected="false" data-tab="care">1-to-1 Care</button>
     <button role="tab" id="guideTab" aria-controls="tab-guide" aria-selected="true" data-tab="guide" class="on">Guide</button>
     <button role="tab" id="teachTab" aria-controls="tab-teach" aria-selected="false" data-tab="teach">Teach</button>
     <button role="tab" id="learnTab" aria-controls="tab-practice" aria-selected="false" data-tab="practice">Practice</button>
@@ -65,12 +69,13 @@
       <h2>Start with these simple steps</h2>
       <ol class="guide-steps">
         <li><b>Try it safely.</b> Choose <em>Try demo</em> on the camera panel to see how signs become words. No camera is needed.</li>
+        <li><b>1-to-1 Patient &amp; Relative Care.</b> Open <em>1-to-1 Care</em> so a non-speaking patient can show hand or facial gestures (like water, lunch, or washroom) and a relative sees and hears them immediately.</li>
         <li><b>Start a call.</b> Open <em>Call</em>, allow camera access, then sign or tap a vocabulary card. Press <em>Speak</em> to say your message aloud.</li>
-        <li><b>Make it yours.</b> Open <em>Teach</em> to add a sign, or <em>Practice</em> to check your hand shapes.</li>
-        <li><b>Get help anytime.</b> Tap the round <em>AI</em> button for tips about signs, practice, and accessibility.</li>
+        <li><b>Make it yours.</b> Open <em>Teach</em> (or teach inside <em>1-to-1 Care</em>) to add custom hand or facial gestures.</li>
       </ol>
       <div class="row">
-        <button id="guideCall" class="go">Go to Call</button>
+        <button id="guideCare" class="go">1-to-1 Patient Care</button>
+        <button id="guideCall" class="sec">Go to Call</button>
         <button id="guideDemo" class="sec">Try the demo</button>
       </div>
       <p class="hint">Your custom signs stay in this browser. Camera video is processed on your device.</p>
@@ -98,6 +103,80 @@
     </div>
   </div>
 
+  <div class="pane" id="tab-care" role="tabpanel" aria-labelledby="careTab" hidden>
+    <div class="card care-head-card">
+      <div class="care-top-row">
+        <div>
+          <h2>1-to-1 Patient &amp; Relative Care</h2>
+          <p class="care-sub">Patient shows hand or facial gestures; relative sees and hears every need immediately.</p>
+        </div>
+        <div id="careTrackSeg" class="seg care-seg" role="group" aria-label="Tracking mode">
+          <button type="button" data-track="both" aria-pressed="true">Hand + Face</button>
+          <button type="button" data-track="hand" aria-pressed="false">Hand</button>
+          <button type="button" data-track="face" aria-pressed="false">Face</button>
+        </div>
+      </div>
+      <div class="row opts care-opts">
+        <label><input type="checkbox" id="careAutoSend" checked> Auto-send gestures</label>
+        <label><input type="checkbox" id="careSpeak" checked> Speak aloud</label>
+        <select id="careLang" aria-label="Care language"><option value="en">English</option><option value="ur">اردو Urdu</option></select>
+      </div>
+      <div id="careBanner" class="care-latest">
+        <div class="care-latest-body">
+          <span class="care-latest-kicker">Relative screen · Latest patient message</span>
+          <p id="careLatest" class="care-latest-txt empty" aria-live="polite" dir="auto">Waiting for hand or facial gesture…</p>
+        </div>
+        <div class="care-latest-actions">
+          <button type="button" id="careSpeakLast" class="sec" hidden>Speak</button>
+          <button type="button" id="careBigBtn" class="go" hidden>Show big</button>
+        </div>
+      </div>
+      <details class="care-cues">
+        <summary>Built-in facial gestures guide (no setup needed)</summary>
+        <div id="careFaceGuide" class="care-cues-grid"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>One-tap patient needs <small>or use hand / face gestures</small></h2>
+      <div id="careQuick" class="care-quick"></div>
+    </div>
+
+    <div class="card">
+      <div class="care-log-head">
+        <h2>1-to-1 Conversation</h2>
+        <button type="button" id="careClearLog" class="icon">Clear</button>
+      </div>
+      <div id="careLog" class="care-log" aria-live="polite"><p class="empty">Patient gestures and relative replies appear here.</p></div>
+      <form id="careReplyForm" class="care-reply-form" autocomplete="off">
+        <button type="button" id="careMic" class="sec" aria-pressed="false">🎤 Speak</button>
+        <label for="careReplyInput" class="sr">Type a reply to the patient</label>
+        <input id="careReplyInput" type="text" maxlength="240" placeholder="Type reply for the patient…" dir="auto">
+        <button type="submit" id="careReplySend" class="go">Send</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Teach a custom patient gesture <small>hand or face · saved on device</small></h2>
+      <div class="care-presets" id="carePresetRow" role="group" aria-label="Quick need labels">
+        <button type="button" class="icon" data-preset="Water">Water</button>
+        <button type="button" class="icon" data-preset="Lunch">Lunch</button>
+        <button type="button" class="icon" data-preset="Washroom">Washroom</button>
+        <button type="button" class="icon" data-preset="Medicine">Medicine</button>
+        <button type="button" class="icon" data-preset="Pain">Pain</button>
+      </div>
+      <div class="row">
+        <label for="careTeachKind" class="sr">Gesture type</label>
+        <select id="careTeachKind"><option value="face">Facial gesture</option><option value="hand">Hand gesture</option></select>
+        <label for="careTeachWord" class="sr">Need or phrase to teach</label>
+        <input type="text" id="careTeachWord" maxlength="40" placeholder="Need, e.g. Washroom or Lunch">
+        <button type="button" id="careTeachBtn" class="go">Record 30</button>
+      </div>
+      <div class="bar"><i id="careTeachBar"></i></div>
+      <div id="careTaught"></div>
+    </div>
+  </div>
+
   <div class="pane" id="tab-practice" role="tabpanel" aria-labelledby="learnTab" hidden>
     <div class="card"><h2>Practice hand shapes</h2>
       <div class="practice"><canvas id="pc" width="260" height="260"></canvas>
@@ -109,10 +188,23 @@
   </div>
 
   <div class="pane" id="tab-teach" role="tabpanel" aria-labelledby="teachTab" hidden>
-    <div class="card"><h2>Teach a new sign (few-shot)</h2>
-      <div class="row"><input type="text" id="label" maxlength="40" placeholder="Word or phrase, e.g. Bathroom"><button id="teach" class="go">Record 30 samples</button></div>
+    <div class="card"><h2>Teach a new gesture (few-shot · Hand or Face)</h2>
+      <div class="care-presets" id="teachPresetRow" role="group" aria-label="Quick patient presets">
+        <button type="button" class="icon" data-preset="Water">Water</button>
+        <button type="button" class="icon" data-preset="Lunch">Lunch</button>
+        <button type="button" class="icon" data-preset="Washroom">Washroom</button>
+        <button type="button" class="icon" data-preset="Medicine">Medicine</button>
+        <button type="button" class="icon" data-preset="Pain">Pain</button>
+      </div>
+      <div class="row">
+        <label for="teachKind" class="sr">Gesture type</label>
+        <select id="teachKind"><option value="hand">Hand gesture</option><option value="face">Facial gesture</option></select>
+        <label for="label" class="sr">Word or phrase for your custom sign</label>
+        <input type="text" id="label" maxlength="40" placeholder="Word or phrase, e.g. Washroom">
+        <button id="teach" class="go">Record 30 samples</button>
+      </div>
       <div class="bar"><i id="tBar"></i></div>
-      <p class="hint">Press record, get ready during the 3-2-1, then hold the sign and rotate it slightly. Your signs are saved in this browser and count more than the built-in ones.</p>
+      <p class="hint">Press record, get ready during the 3-2-1, then hold your hand or facial gesture steady. Your gestures are saved in this browser and count more than built-in ones.</p>
       <div id="mine"></div>
       <div class="row"><button id="exp" class="sec">Export</button><button id="imp" class="sec">Import</button><button id="reset" class="sec">Reset mine</button><input type="file" id="file" accept="application/json" hidden></div>
     </div>
@@ -122,7 +214,7 @@
     <div class="card"><h2>AI Coach <small>powered by Groq</small></h2>
       <div id="chat"></div>
       <div class="row q"><button class="sec qb">Which phrases should I teach first?</button><button class="sec qb">Give me a 5-minute practice plan</button><button class="sec qb">How do I make my signs clearer?</button></div>
-      <div class="row"><input type="text" id="msg" placeholder="Ask anything about signs, practice or accessibility"><button id="ask" class="go">Ask</button></div>
+      <div class="row"><label for="msg" class="sr">Ask the AI Coach</label><input type="text" id="msg" placeholder="Ask anything about signs, practice or accessibility"><button id="ask" class="go">Ask</button></div>
     </div>
   </div>
 </section>
@@ -132,7 +224,7 @@
 <footer>Built for inclusion · Vision runs in your browser (MediaPipe) · Language by Groq · Not a medical device and not an interpreter. In an emergency call your local emergency number. <a href="/privacy.html">Privacy</a></footer>
 </div><!-- /#solo -->
 <button id="sos" aria-label="Emergency: say I need help">SOS</button>
-<div id="sosView" hidden role="alert"><div><h1>I CANNOT SPEAK.<br>I NEED HELP.</h1><p>Please call for assistance.</p><small>tap to close</small></div></div>
+<div id="sosView" hidden role="button" tabindex="0" aria-label="Emergency message showing. Press Enter, Space, or Escape to close."><div><h1>I CANNOT SPEAK.<br>I NEED HELP.</h1><p>Please call for assistance.</p><small>tap or press Escape to close</small></div></div>
 <div id="flash" class="edgeflash" aria-hidden="true"></div>
 
 <!-- ============ landing: choose how you talk ============ -->
@@ -172,8 +264,15 @@
     <div class="seg" role="group" data-i18n-aria="voice_lang_aria"><button type="button" id="vEn" data-l="en">English</button><button type="button" id="vUr" data-l="ur" lang="ur">اردو</button></div>
   </div>
   <main class="vmain">
-    <section class="vsaid" aria-labelledby="vSaidH"><h2 id="vSaidH" class="vh" data-i18n="voice_said"></h2><p id="vSaid" class="vsaid-text empty" role="status" aria-live="polite" dir="auto"></p></section>
-    <div class="vstaff"><button type="button" id="vStaffBtn" class="sec big"></button><span id="vStaffTxt" class="vstafftxt" role="status"></span></div>
+    <section class="vsaid" aria-labelledby="vSaidH">
+      <div class="vsaid-body"><h2 id="vSaidH" class="vh" data-i18n="voice_said"></h2><p id="vSaid" class="vsaid-text empty" role="status" aria-live="polite" dir="auto"></p></div>
+      <div class="vsaid-actions">
+        <button type="button" id="vBellBtn" class="sec vact-bell" data-i18n-title="voice_bell_tip"><span class="ico" data-icon="bell"></span><span data-i18n="voice_bell"></span></button>
+        <button type="button" id="vRepeatBtn" class="sec vact" hidden><span class="ico" data-icon="repeat"></span><span data-i18n="voice_repeat"></span></button>
+        <button type="button" id="vShowBig" class="primary vact" hidden><span class="ico" data-icon="expand"></span><span data-i18n="voice_show_big"></span></button>
+      </div>
+    </section>
+    <div class="vstaff"><button type="button" id="vStaffBtn" class="sec big"></button><button type="button" id="vInviteBtn" class="alt" hidden></button><span id="vStaffTxt" class="vstafftxt" role="status"></span></div>
     <p id="vNet" class="vseen offline" role="status" hidden data-i18n="voice_offline"></p>
     <p id="vSeen" class="vseen" role="status" aria-live="polite" hidden></p>
     <section id="vSays" class="vsays" aria-live="assertive" hidden><h2 data-i18n="voice_staff_says"></h2><p id="vSaysText" dir="auto"></p></section>
@@ -233,48 +332,125 @@
   </div>
 </div>
 
-<!-- ============ SIGNER (deaf) interface: visual first ============ -->
+<!-- ============ SIGNER (deaf) interface: 50/50 AI Vision + WhatsApp-style Chat ============ -->
 <div id="signer" class="rapp" data-role="signer" hidden>
-  <header class="rbar">
-    <div class="stat" id="sConn"><span class="ico" data-icon="wifi"></span><span id="sConnTxt"></span></div>
-    <div class="stat" id="sPeer"><span class="ico" data-icon="speech"></span><span id="sPeerTxt"></span></div>
-    <span class="grow"></span>
-    <button type="button" id="sTourBtn" class="rb" data-i18n-aria="help"><span data-icon="help"></span></button>
-    <button type="button" id="sMenuBtn" class="rb" data-i18n-aria="menu"><span data-icon="sliders"></span></button>
-  </header>
-  <div id="sBanner" class="banner" role="alert" hidden><span class="ico"></span><b></b></div>
-  <div id="sSos" class="sosstate" role="status" hidden><span class="ico"></span><div><b></b><small></small></div><button type="button" id="sSosOk" class="sec" data-i18n="ok"></button></div>
-  <main class="rmain">
+  <main class="rmain signer-split">
+    <!-- Left Panel (50%): Camera & Sign Recognition -->
+    <section class="camcol" aria-label="Camera" data-i18n-aria="camera">
+      <div class="cam-card">
+        <div class="cam-viewport">
+          <div id="sCamBadge" class="cam-badge" data-state="off" role="status" aria-live="polite">
+            <span class="cam-dot" aria-hidden="true"></span>
+            <span id="sCamBadgeTxt" data-i18n="cam_waiting">Waiting for Camera</span>
+          </div>
+          <div id="sStageSlot"></div>
+        </div>
+        <div class="rec-panel" aria-label="Recognized Signs">
+          <div class="rec-head">
+            <div class="rec-live" id="sRecLive" data-active="false">
+              <span class="rec-ind" aria-hidden="true"></span>
+              <span id="sRecWord" class="rec-word" data-i18n="rec_listening">Listening for hand signs…</span>
+              <span id="sRecMeta" class="rec-meta"></span>
+            </div>
+            <div class="rec-head-right">
+              <div id="sTrackSeg" class="seg track-seg" role="group" data-i18n-aria="track_aria">
+                <button type="button" data-track="both" aria-pressed="true" data-i18n="track_both"></button>
+                <button type="button" data-track="hand" aria-pressed="false" data-i18n="track_hand"></button>
+                <button type="button" data-track="face" aria-pressed="false" data-i18n="track_face"></button>
+              </div>
+              <button type="button" id="sDraftClear" class="draft-clear-btn" hidden data-i18n-title="clear_draft_tip"><span data-icon="trash"></span><span data-i18n="clear_draft">Clear</span></button>
+              <div id="sHint" class="hintline" role="status"><span class="ico"></span><span class="t"></span></div>
+            </div>
+          </div>
+          <div class="rec-progress-track" aria-hidden="true"><div id="sRecBar" class="rec-progress-fill"></div></div>
+          <div id="sDraft" class="draft" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Panel (50%): WhatsApp-inspired Chat & Communication -->
     <section class="conv" aria-label="Conversation" data-i18n-aria="conversation">
-      <div id="sLog" class="log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
-      <button type="button" id="sJump" class="jump" hidden><span data-icon="down"></span><span data-i18n="new_msg"></span></button>
+      <header class="rbar chat-head">
+        <div class="chat-identity">
+          <div class="chat-avatar" aria-hidden="true"><span class="ico" data-icon="speech"></span></div>
+          <div class="chat-titles">
+            <div class="chat-title-row">
+              <h2 class="chat-title" data-i18n="chat_title_signer">Live Conversation</h2>
+              <button type="button" id="sRoomCode" class="chat-room-meta room-link-btn" data-i18n-title="invite_tip"></button>
+            </div>
+            <div class="chat-status-row">
+              <span class="stat" id="sConn"><span class="ico" data-icon="wifi"></span><span id="sConnTxt"></span></span>
+              <span class="status-sep" aria-hidden="true">·</span>
+              <span class="stat" id="sPeer"><span class="ico" data-icon="speech"></span><span id="sPeerTxt"></span></span>
+            </div>
+          </div>
+        </div>
+        <div class="chat-head-actions">
+          <button type="button" id="sTourBtn" class="rb" data-i18n-aria="help" title="Help"><span data-icon="help"></span></button>
+          <button type="button" id="sMenuBtn" class="rb" data-i18n-aria="menu" title="Settings"><span data-icon="sliders"></span></button>
+        </div>
+      </header>
+
+      <div id="sBanner" class="banner" role="alert" hidden><span class="ico"></span><b></b></div>
+      <div id="sSos" class="sosstate" role="status" hidden><span class="ico"></span><div><b></b><small></small></div><button type="button" id="sSosOk" class="sec" data-i18n="ok"></button></div>
+
+      <div class="chat-body">
+        <div id="sLog" class="log" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+        <button type="button" id="sJump" class="jump" hidden><span data-icon="down"></span><span data-i18n="new_msg"></span></button>
+      </div>
+
       <div id="sLive" class="livecap" hidden><span class="ico" data-icon="speech"></span><p id="sLiveTxt" dir="auto"></p></div>
       <div id="sReplies" class="replies" role="group" data-i18n-aria="replies"></div>
-    </section>
-    <section class="camcol" aria-label="Camera" data-i18n-aria="camera">
-      <div id="sStageSlot"></div>
-      <div id="sHint" class="hintline" role="status"><span class="ico"></span><span class="t"></span></div>
-    </section>
-    <section class="dock">
-      <div id="sDraft" class="draft" aria-live="polite"></div>
-      <div class="dockrow">
-        <button type="button" id="sDone" class="primary big" disabled><span data-icon="check"></span><span data-i18n="done"></span></button>
-        <button type="button" id="sVocabBtn" class="alt big"><span data-icon="book"></span><span data-i18n="signs"></span></button>
-        <button type="button" id="sSosBtn" class="sosbtn"><span data-icon="alert"></span><b>SOS</b></button>
-      </div>
-      <div id="sQuick" class="quick" role="group" data-i18n-aria="quick"></div>
+
+      <!-- Quick Communication Toolbar (moved into Chat Panel) -->
+      <section class="dock chat-toolbar">
+        <div class="toolbar-top">
+          <div class="toolbar-primary">
+            <button type="button" id="sDone" class="primary tb-btn tb-done" disabled data-i18n-title="done_tip"><span data-icon="check"></span><span data-i18n="done"></span></button>
+            <button type="button" id="sAutoSend" class="alt tb-btn" aria-pressed="false" data-i18n-title="auto_send_tip"><span data-icon="send"></span><span data-i18n="auto_send">Auto-send</span></button>
+            <button type="button" id="sTeachBtn" class="alt tb-btn" data-i18n-title="teach_gesture_tip"><span data-icon="plus"></span><span data-i18n="teach_gesture_btn">Teach gesture</span></button>
+            <button type="button" id="sVocabBtn" class="alt tb-btn" data-i18n-title="signs_tip"><span data-icon="book"></span><span data-i18n="signs"></span></button>
+            <button type="button" id="sShowBig" class="alt tb-btn" data-i18n-title="show_big_tip"><span data-icon="expand"></span><span data-i18n="show_big">Show big</span></button>
+            <button type="button" id="sQuickToggle" class="alt tb-btn tb-toggle" aria-expanded="true" aria-controls="sQuick" data-i18n-title="quick_toggle"><span data-icon="chat"></span><span class="tb-toggle-lbl" data-i18n="quick_toggle">Quick phrases</span></button>
+          </div>
+          <button type="button" id="sSosBtn" class="sosbtn tb-sos" data-i18n-title="sos_tip"><span data-icon="alert"></span><b>SOS</b></button>
+        </div>
+        <div id="sQuick" class="quick" role="group" data-i18n-aria="quick"></div>
+      </section>
+
+      <!-- Chat Input Area -->
+      <form id="sComposerForm" class="composer" autocomplete="off">
+        <button type="button" id="sMicBtn" class="composer-mic" aria-pressed="false" data-i18n-aria="mic_start" title="Voice input"><span class="ico" data-icon="mic"></span></button>
+        <label for="sChatInput" class="sr" data-i18n="type_msg_ph">Type a message...</label>
+        <input id="sChatInput" type="text" maxlength="400" data-i18n-ph="type_msg_ph" placeholder="Type a message..." dir="auto">
+        <button type="submit" id="sChatSend" class="composer-send" data-i18n-aria="send" title="Send"><span data-icon="send"></span></button>
+      </form>
     </section>
   </main>
 </div>
 
-<!-- ============ HEARING interface: simple, no camera ============ -->
+<!-- ============ HEARING interface: WhatsApp-inspired, no camera ============ -->
 <div id="hearing" class="rapp" data-role="hearing" hidden>
-  <header class="rbar">
-    <div class="stat" id="hConn"><span class="ico" data-icon="wifi"></span><span id="hConnTxt"></span></div>
-    <div class="stat" id="hPeer"><span class="ico" data-icon="hand"></span><span id="hPeerTxt"></span></div>
-    <span class="grow"></span>
-    <button type="button" id="hTourBtn" class="rb" data-i18n-aria="help"><span data-icon="help"></span></button>
-    <button type="button" id="hMenuBtn" class="rb" data-i18n-aria="menu"><span data-icon="sliders"></span></button>
+  <header class="rbar chat-head">
+    <div class="chat-identity">
+      <div class="chat-avatar hearing-av" aria-hidden="true"><span class="ico" data-icon="hand"></span></div>
+      <div class="chat-titles">
+        <div class="chat-title-row">
+          <h2 class="chat-title" data-i18n="chat_title_hearing">Live Conversation</h2>
+          <button type="button" id="hRoomCode" class="chat-room-meta room-link-btn" data-i18n-title="invite_tip"></button>
+        </div>
+        <div class="chat-status-row">
+          <span class="stat" id="hConn"><span class="ico" data-icon="wifi"></span><span id="hConnTxt"></span></span>
+          <span class="status-sep" aria-hidden="true">·</span>
+          <span class="stat" id="hPeer"><span class="ico" data-icon="hand"></span><span id="hPeerTxt"></span></span>
+        </div>
+      </div>
+    </div>
+    <div class="chat-head-actions">
+      <div class="seg" role="group" data-i18n-aria="language"><button type="button" id="hEn" data-l="en">English</button><button type="button" id="hUr" data-l="ur" lang="ur">اردو</button></div>
+      <button type="button" id="hTourBtn" class="rb" data-i18n-aria="help" title="Help"><span data-icon="help"></span></button>
+      <button type="button" id="hMenuBtn" class="rb" data-i18n-aria="menu" title="Settings"><span data-icon="sliders"></span></button>
+    </div>
   </header>
   <div id="hCoach" class="coach" hidden>
     <b data-i18n="coach_title"></b>
@@ -294,13 +470,15 @@
         <div class="row"><button type="button" id="hHeardSend" class="primary"><span data-icon="send"></span><span data-i18n="send"></span></button><button type="button" id="hHeardEdit" class="alt"><span data-icon="edit"></span><span data-i18n="edit"></span></button><button type="button" id="hHeardCancel" class="alt"><span data-icon="x"></span><span data-i18n="cancel"></span></button></div>
       </div>
       <p id="hInterim" class="interim" hidden dir="auto"></p>
-      <button type="button" id="hMic" class="mic" aria-pressed="false"><span class="ico" data-icon="mic"></span><span id="hMicTxt"></span></button>
-      <form id="hForm" class="typerow" autocomplete="off">
-        <label for="hText" class="sr" data-i18n="type_here"></label>
-        <input id="hText" type="text" maxlength="400" data-i18n-ph="type_here" dir="auto">
-        <button type="submit" id="hSend" class="primary" data-i18n-aria="send"><span data-icon="send"></span></button>
-      </form>
-      <div class="seg" role="group" data-i18n-aria="language"><button type="button" id="hEn" data-l="en">English</button><button type="button" id="hUr" data-l="ur" lang="ur">اردو</button></div>
+      <div id="hQuick" class="hquick" role="group" data-i18n-aria="quick"></div>
+      <div class="h-controls">
+        <button type="button" id="hMic" class="mic" aria-pressed="false"><span class="ico" data-icon="mic"></span><span id="hMicTxt"></span></button>
+        <form id="hForm" class="typerow composer" autocomplete="off">
+          <label for="hText" class="sr" data-i18n="type_here"></label>
+          <input id="hText" type="text" maxlength="400" data-i18n-ph="type_msg_ph" placeholder="Type a message..." dir="auto">
+          <button type="submit" id="hSend" class="composer-send" data-i18n-aria="send"><span data-icon="send"></span></button>
+        </form>
+      </div>
     </section>
   </main>
   <div id="hSosView" class="sosalert" role="alertdialog" aria-labelledby="hSosTitle" hidden>
@@ -374,6 +552,45 @@
   <div class="sheet" id="shConfirm" role="alertdialog" aria-modal="true" aria-labelledby="cfText" hidden><div class="panel center">
     <p id="cfText" class="lead2"></p>
     <div class="row center"><button type="button" id="cfYes" class="danger big"></button><button type="button" id="cfNo" class="alt big" data-i18n="cancel"></button></div>
+  </div></div>
+
+  <div class="sheet bigcard-sheet" id="shBigCard" role="dialog" aria-modal="true" aria-labelledby="bcTitle" hidden><div class="panel bigcard-panel center">
+    <p id="bcTitle" class="bigcard-kicker" data-i18n="big_card_title"></p>
+    <p id="bcText" class="bigcard-text" dir="auto" aria-live="polite"></p>
+    <div class="row center">
+      <button type="button" id="bcSpeak" class="primary big"><span data-icon="speech"></span><span data-i18n="repeat_aloud"></span></button>
+      <button type="button" class="alt big" data-close><span data-icon="x"></span><span data-i18n="close"></span></button>
+    </div>
+  </div></div>
+
+  <div class="sheet" id="shTeach" role="dialog" aria-modal="true" aria-labelledby="stTitle" hidden><div class="panel">
+    <h2 id="stTitle" data-i18n="teach_gesture_title"></h2>
+    <div class="teach-presets">
+      <span class="mut" data-i18n="teach_presets"></span>
+      <div id="stPresetRow" class="teach-preset-btns">
+        <button type="button" class="alt" data-preset="Water">Water</button>
+        <button type="button" class="alt" data-preset="Lunch">Lunch</button>
+        <button type="button" class="alt" data-preset="Washroom">Washroom</button>
+        <button type="button" class="alt" data-preset="Medicine">Medicine</button>
+        <button type="button" class="alt" data-preset="Pain">Pain</button>
+      </div>
+    </div>
+    <div class="mrow">
+      <label for="stKind" data-i18n="teach_kind_label"></label>
+      <select id="stKind">
+        <option value="hand" data-i18n="teach_kind_hand"></option>
+        <option value="face" data-i18n="teach_kind_face"></option>
+      </select>
+    </div>
+    <div class="row">
+      <label for="stWord" class="sr" data-i18n="teach_word_ph"></label>
+      <input id="stWord" type="text" maxlength="40" data-i18n-ph="teach_word_ph" dir="auto">
+      <button type="button" id="stRecord" class="primary"><span data-icon="plus"></span><span data-i18n="teach_go"></span></button>
+    </div>
+    <div class="rec-progress-track" aria-hidden="true"><div id="stTeachBar" class="rec-progress-fill"></div></div>
+    <h3 class="teach-sub" data-i18n="teach_saved_list"></h3>
+    <div id="stMine" class="teach-mine"></div>
+    <div class="row"><button type="button" class="alt big" data-close><span data-icon="x"></span><span data-i18n="close"></span></button></div>
   </div></div>
 </div>
 

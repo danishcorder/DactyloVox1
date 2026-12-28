@@ -1,5 +1,0 @@
-tests/
-tools/
-*.md
-.venv/
-requirements-dev.txt

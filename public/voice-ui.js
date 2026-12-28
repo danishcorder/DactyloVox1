@@ -9,7 +9,7 @@ import {
 
 export function initVoice(B) {
   const { $, $$, t, lang, setLang, speak, toast, toLanding } = B;
-  const store = { getItem: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => localStorage.setItem(k, v) };
+  const store = { getItem: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, setItem: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const ico = (name, size) => { const s = mk('span', 'ico'); setIcon(s, name, size); return s; };
 
@@ -22,10 +22,17 @@ export function initVoice(B) {
   const catLabel = c => t('cat_' + c.id);
 
   // ------------------------------------------------------------------ speaking (verbatim)
+  function updateLastControls() {
+    const has = !!(last && last.text);
+    const rb = $('#vRepeatBtn'), sb = $('#vShowBig');
+    if (rb) rb.hidden = !has;
+    if (sb) sb.hidden = !has;
+  }
   function say(text, item) {
     text = String(text || '').trim(); if (!text) return;
     last = { text, critical: isCritical(item), id: item ? item.id : null };
     const el = $('#vSaid'); el.textContent = text; el.lang = lang(); el.classList.remove('empty'); el.classList.toggle('critical', last.critical);
+    updateLastControls();
     try { speak(text, lang()); } catch (e) { /* the text stays on screen even if no voice exists */ }
     if (item && !item.pain) { state = pushRecent(state, item.id); persist(); }
     const kind = item && item.pain ? 'pain' : item ? 'board' : 'sentence'; // typed words are sent as a plain sentence
@@ -34,9 +41,14 @@ export function initVoice(B) {
 
   // ------------------------------------------------------------------ staff phone link (rooms; text only)
   function renderLink() {
-    const btn = $('#vStaffBtn'), txt = $('#vStaffTxt'), sn = $('#vSeen'), note = $('#vSosNote');
+    const btn = $('#vStaffBtn'), inv = $('#vInviteBtn'), txt = $('#vStaffTxt'), sn = $('#vSeen'), note = $('#vSosNote');
     btn.textContent = t(link.connected ? 'voice_disconnect' : 'voice_staff_btn'); btn.onclick = () => (link.connected ? B.disconnect() : B.connect());
     btn.hidden = !B.canConnect?.();
+    if (inv) {
+      inv.hidden = !(link.connected && link.code);
+      if (link.code) inv.textContent = t('voice_show_code', { code: link.code });
+      inv.onclick = () => B.showInvite?.();
+    }
     const key = !link.connected ? '' : link.peerOnline ? 'voice_staff_on' : link.ever ? 'voice_staff_off' : 'voice_staff_wait';
     txt.textContent = key ? t(key) : ''; txt.classList.toggle('warn', !!key && !link.peerOnline);
     const nk = link.connected ? 'voice_sos_limit_room' : 'voice_sos_limit'; note.dataset.i18n = nk; note.textContent = t(nk);
@@ -180,14 +192,21 @@ export function initVoice(B) {
   const net = () => { $('#vNet').hidden = navigator.onLine !== false; };
   window.addEventListener('online', net); window.addEventListener('offline', net);
 
-  // ------------------------------------------------------------------ language, back, render
+  // ------------------------------------------------------------------ language, back, attention, render
+  if ($('#vBellBtn')) $('#vBellBtn').onclick = () => {
+    const card = $('.vsaid');
+    if (card) { card.classList.remove('attn'); void card.offsetWidth; card.classList.add('attn'); setTimeout(() => card.classList.remove('attn'), 1100); }
+    B.bell?.();
+  };
+  if ($('#vRepeatBtn')) $('#vRepeatBtn').onclick = () => { if (last?.text) { try { speak(last.text, lang()); } catch (e) {} } };
+  if ($('#vShowBig')) $('#vShowBig').onclick = () => { if (last?.text) B.showBig?.(last.text, lang()); };
   $('#vEn').onclick = () => setLang('en'); $('#vUr').onclick = () => setLang('ur');
   $('#vBack').onclick = () => { window.speechSynthesis?.cancel?.(); toLanding(); };
   function render() {
     renderTiles(); renderPain(); renderChips(); renderList(); renderEditUI(); setTab(tab, false);
     const said = $('#vSaid'); if (!last) { said.textContent = t('voice_nothing'); said.classList.add('empty'); }
     else { said.lang = lang(); }
-    renderLink(); net();
+    updateLastControls(); renderLink(); net();
     $$('#voice .seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === lang())));
   }
   return { render, status, peer, open() { last = null; seen = 'none'; $('#vSays').hidden = true; pain = { level: null, part: null }; render(); $('#vTiles button')?.focus(); }, state: () => state, last: () => last };

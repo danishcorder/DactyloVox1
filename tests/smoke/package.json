@@ -1,8 +1,0 @@
-{
-  "name": "dactylovox-smoke",
-  "private": true,
-  "type": "module",
-  "description": "jsdom smoke test for the rooms UI. Run: npm install && npm test (or via pytest tests/test_smoke_js.py)",
-  "scripts": { "test": "node --experimental-vm-modules --no-warnings smoke.mjs" },
-  "devDependencies": { "jsdom": "24.1.3" }
-}
