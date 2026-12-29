@@ -83,7 +83,7 @@ body.speaking .eq{opacity:1}body.speaking .eq i{animation:eq .6s ease-in-out inf
 #chat p{margin:0;padding:9px 12px;border-radius:14px;background:#18223e;font-size:.95rem;line-height:1.45;white-space:pre-wrap}
 #chat p.u{align-self:flex-end;background:#4fd1ff22}
 footer{text-align:center;color:var(--mut);font-size:.75rem;padding:18px 12px 90px}
-#sos{position:fixed;right:18px;bottom:18px;width:64px;height:64px;border-radius:50%;background:var(--bad);color:#fff;font-size:1rem;letter-spacing:.05em;box-shadow:0 0 0 0 #ff5d7388;animation:pulse 2s infinite;z-index:20}
+#sos{position:fixed;right:18px;bottom:18px;width:64px;height:64px;border-radius:50%;background:#d4183a;color:#fff;border:2px solid #fff;font-size:1rem;font-weight:800;letter-spacing:.05em;box-shadow:0 0 0 0 #d4183a99; /* white on this red = 5.26:1 (WCAG AA); the old #ff5d73 was 2.97:1 */animation:pulse 2s infinite;z-index:20}
 #assistantFab{position:fixed;left:18px;bottom:22px;width:54px;height:54px;padding:0;border-radius:50%;border:1px solid #4fd1ff99;background:linear-gradient(135deg,#4fd1ff,#a78bfa);color:#06101f;font-size:.9rem;font-weight:900;box-shadow:0 8px 26px #0008,0 0 20px #4fd1ff44;z-index:20}
 @keyframes pulse{70%{box-shadow:0 0 0 18px #ff5d7300}}
 #sosView{position:fixed;inset:0;z-index:50;display:grid;place-items:center;text-align:center;background:#b3001b;animation:flash .7s steps(2) infinite;cursor:pointer}

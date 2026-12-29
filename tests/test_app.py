@@ -132,3 +132,19 @@ def test_voice_strings_have_english_and_urdu_for_every_key():
     out = subprocess.run(["node", "-e", "import('./public/strings.mjs').then(m=>{const e=Object.keys(m.VOICE_STR.en),u=Object.keys(m.VOICE_STR.ur);console.log(JSON.stringify([e.filter(k=>!u.includes(k)),u.filter(k=>!e.includes(k))]))})"],
                          cwd=ROOT, capture_output=True, text=True)
     assert out.stdout.strip() == "[[],[]]", out.stdout + out.stderr
+
+
+def test_every_translation_key_used_by_the_pages_and_scripts_exists_in_english_and_urdu():
+    import re
+    html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+    used = set(re.findall(r'data-i18n(?:-aria|-ph|-title)?="([^"]+)"', html))
+    for f in ("app.js", "room-ui.js", "voice-ui.js"):
+        src = (ROOT / "public" / f).read_text(encoding="utf-8")
+        used |= set(re.findall(r"\bT\('([a-z0-9_]+)'", src)) | set(re.findall(r"\bTL\('([a-z0-9_]+)'", src))
+    out = subprocess.run(["node", "-e", "import('./public/strings.mjs').then(m=>console.log(JSON.stringify([Object.keys(m.STR.en),Object.keys(m.STR.ur)])))"],
+                         cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    en, ur = map(set, json.loads(out))
+    assert not (used - en), f"keys used but missing in English: {sorted(used - en)}"
+    assert not (used - ur), f"keys used but missing in Urdu: {sorted(used - ur)}"
+    solo = {k for k in en if k.startswith("s_")}
+    assert solo and solo <= ur and {k for k in ur if k.startswith("s_")} <= en, "solo strings must exist in both languages"

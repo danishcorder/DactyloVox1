@@ -168,7 +168,7 @@ try {
   // language / RTL
   A.click('#sMenuBtn'); await waitFor(() => A.visible('#shMenu'), 'menu'); A.click('#mUr');
   assert.equal(A.d.documentElement.dir, 'rtl'); assert.equal(A.d.documentElement.lang, 'ur'); assert.ok(A.text('#sDone').length > 0 && /[\u0600-\u06FF]/.test(A.text('#sConnTxt'))); log('Urdu switches lang/dir and every label');
-  A.click('#mTeach'); assert.ok(A.visible('#shMenu'), 'empty word keeps the menu open'); A.type('#mLabel', 'Bathroom'); A.click('#mTeach'); assert.equal(A.$('#label').value, 'Bathroom'); assert.ok(/Start the camera first/.test(A.text('#toast')), 'teach asks for the camera'); log('signer can start teaching a new sign from the menu');
+  A.click('#mTeach'); assert.ok(A.visible('#shMenu'), 'empty word keeps the menu open'); A.type('#mLabel', 'Bathroom'); A.click('#mTeach'); assert.equal(A.$('#label').value, 'Bathroom'); assert.ok((A.d.documentElement.lang === 'ur' ? /پہلے کیمرا شروع کریں/ : /Start the camera first/).test(A.text('#toast')), 'teach asks for the camera, in the UI language'); log('signer can start teaching a new sign from the menu');
   A.click('#sMenuBtn'); await waitFor(() => A.visible('#shMenu'), 'menu again');
   A.click('#mEn'); assert.equal(A.d.documentElement.dir, 'ltr');
   A.$('#mPlain').checked = true; A.$('#mPlain').dispatchEvent(new A.w.Event('change')); assert.equal(A.text('#sDone'), 'Finish'); log('plain-language mode swaps in simpler words');

@@ -40,6 +40,7 @@ export async function initRooms(B, health = {}) {
   function applyI18n() {
     $$('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
     $$('[data-i18n-aria]').forEach(e => e.setAttribute('aria-label', t(e.dataset.i18nAria)));
+    $$('[data-i18n-title]').forEach(e => e.setAttribute('title', t(e.dataset.i18nTitle)));
     $$('[data-i18n-ph]').forEach(e => e.setAttribute('placeholder', t(e.dataset.i18nPh)));
     $$('.seg button[data-l]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === S.lang)));
     if ($('#mPlain')) $('#mPlain').checked = S.plain;
@@ -48,7 +49,7 @@ export async function initRooms(B, health = {}) {
   }
   function setLang(l) {
     S.lang = l; ls.set(LSK.lang, l); B.setLang?.(l);
-    if (S.mode !== 'solo') setDoc(l);
+    setDoc(l);
     applyI18n();
     if (S.mic) { micStop(); micStart(); } // speech recognition language changed
   }
@@ -69,28 +70,43 @@ export async function initRooms(B, health = {}) {
     S.mode = mode; document.body.dataset.mode = mode;
     ['landing', 'welcome', 'signer', 'hearing', 'voice'].forEach(id => { $('#' + id).hidden = id !== mode; });
     moveStage(mode === 'signer');
-    setDoc(mode === 'solo' ? 'en' : S.lang);
+    setDoc(S.lang);
     if (mode === 'signer') {
       hooks.word = onSignWord; hooks.unword = unSignWord; hooks.frame = onFrame; hooks.badge = onBadge;
     } else { hooks.word = hooks.unword = hooks.frame = hooks.badge = null; }
     hooks.sheetOpen = () => !!S.sheet;
     if (mode === 'solo') switchTab(st.tab);
     else if (mode === 'signer' || mode === 'hearing') st.tab = 'converse';
-    if (mode !== 'solo') applyI18n();
+    applyI18n();
   }
 
   // ------------------------------------------------------------------ sheets (dialogs)
+  // modal behaviour: while a dialog is open the screens behind it are inert, and Tab cannot leave the dialog
+  const SCREENS = ['solo', 'landing', 'voice', 'welcome', 'signer', 'hearing'];
+  const shown = el => !!el && !el.hidden && el.getClientRects().length > 0;
+  function syncInert() { const on = !!S.sheet || !$('#waitApprove').hidden; SCREENS.forEach(id => $('#' + id)?.toggleAttribute('inert', on)); }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const m = [$('#waitApprove'), $('#hSosView'), S.sheet].find(shown); if (!m) return;
+    const f = [...m.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length);
+    if (!f.length) { e.preventDefault(); return; }
+    const first = f[0], last = f[f.length - 1], inside = m.contains(document.activeElement);
+    if (!inside) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   function openSheet(id) {
     closeSheet(); const el = $('#' + id); if (!el) return;
-    S.sheet = el; S.prevFocus = document.activeElement; el.hidden = false;
+    S.sheet = el; S.prevFocus = document.activeElement; el.hidden = false; syncInert();
     (el.querySelector('button:not([disabled]),textarea,input') || el).focus?.();
     if (id === 'shVocab' || id === 'shFix') animate();
   }
   function closeSheet() {
     if (!S.sheet) return;
-    const el = S.sheet; el.hidden = true; S.sheet = null;
+    const el = S.sheet; el.hidden = true; S.sheet = null; syncInert();
     if (el.id === 'shConfirm') { const r = S.confirmResolve; S.confirmResolve = null; r?.(false); }
-    S.prevFocus?.focus?.();
+    // give focus back to the opener; if the screen changed meanwhile (e.g. a room was just opened) use the first control of the current screen
+    if (shown(S.prevFocus)) S.prevFocus.focus(); else SCREENS.map(id => $('#' + id)).find(shown)?.querySelector('button:not([disabled]),input:not([disabled])')?.focus();
   }
   function confirmDlg(text, yes) {
     return new Promise(res => { $('#cfText').textContent = text; $('#cfYes').textContent = yes; S.confirmResolve = res; openSheet('shConfirm'); });
@@ -204,7 +220,7 @@ export async function initRooms(B, health = {}) {
     const e = S.entries.get(msg.client_id); if (e) { e.id = msg.id; e.status = msg.status; renderReceipt(); }
     if (S.sos && S.sos.cid === msg.client_id && msg.id) S.sos.id = msg.id;
   }
-  function onEnded(code) { $('#waitApprove').hidden = true; if (S.role) leaveToLanding(t(code === 'rejected' ? 't_rejected' : 't_ended')); }
+  function onEnded(code) { $('#waitApprove').hidden = true; syncInert(); if (S.role) leaveToLanding(t(code === 'rejected' ? 't_rejected' : 't_ended')); }
   // join approval: the joiner waits behind an overlay, the opener gets an Accept / Reject prompt that cannot be dismissed by accident
   function askJoin() { vib(VIB.msg); beepOnce(); openSheet('shJoin'); }
   async function decideJoin(accept) {
@@ -214,11 +230,11 @@ export async function initRooms(B, health = {}) {
     if (accept) after?.(); else openShare(after); // accepted: carry on with the first-run tour; rejected: show the invite again for the next person
   }
   $('#jnAccept').onclick = () => decideJoin(true); $('#jnReject').onclick = () => decideJoin(false);
-  $('#waitCancel').onclick = async () => { try { await S.client?.leave(); } catch (e) { /* ignore */ } $('#waitApprove').hidden = true; leaveToLanding(''); };
+  $('#waitCancel').onclick = async () => { try { await S.client?.leave(); } catch (e) { /* ignore */ } $('#waitApprove').hidden = true; syncInert(); leaveToLanding(''); };
   function onPoll(r, { initial }) {
     if (!S.role || !S.client) return;
-    if (r.status === 'pending') { $('#waitApprove').hidden = false; return; }       // not accepted yet: nothing else may happen
-    $('#waitApprove').hidden = true;
+    if (r.status === 'pending') { if ($('#waitApprove').hidden) { $('#waitApprove').hidden = false; syncInert(); $('#waitCancel').focus(); } return; }       // not accepted yet: nothing else may happen
+    if (!$('#waitApprove').hidden) { $('#waitApprove').hidden = true; syncInert(); }
     if (r.pending_join) { if ($('#shJoin').hidden && Date.now() - (S.decidedAt || 0) > 2500) askJoin(); } else if (!$('#shJoin').hidden) closeSheet();
     const was = S.peerOnline;
     S.peerOnline = !!r.peer_online; if (S.peerOnline) S.peerEver = true; S.cursor = r.peer_cursor || S.cursor; S.live = r.live || {};
@@ -300,7 +316,7 @@ export async function initRooms(B, health = {}) {
   function renderQuick() {
     const box = $('#sQuick'); box.replaceChildren();
     for (const [k, icon] of QUICK) {
-      const b = mk('button', 'qbtn'); b.type = 'button'; b.dataset.q = k; b.setAttribute('aria-label', t('q_' + k + '_t'));
+      const b = mk('button', 'qbtn'); b.type = 'button'; b.dataset.q = k; b.setAttribute('aria-label', t('q_' + k) + '. ' + t('q_' + k + '_t')); // accessible name starts with the visible text (WCAG 2.5.3)
       b.append(ico(icon), mk('span', null, t('q_' + k))); b.onclick = () => { sendOwn('reply', t('q_' + k + '_t')); vib(40); renderReplies([]); };
       box.append(b);
     }
@@ -433,6 +449,7 @@ export async function initRooms(B, health = {}) {
   }
   function stopSiren() { clearInterval(S.siren); S.siren = null; vib(0); }
   function showSosAlert(m) {
+    closeSheet(); // an emergency pre-empts any open dialog (otherwise the alert would sit inside an inert screen)
     S.alertMsg = null; $('#hSosTitle').textContent = t('sos_title'); $('#hHelping').textContent = t('im_helping');
     $('#hSosText').textContent = t('sos_incoming'); $('#hSosView').hidden = false; startSiren(); $('#hHelping').focus();
   }
@@ -441,6 +458,7 @@ export async function initRooms(B, health = {}) {
   function staffAlert(m) {
     const info = staffInfo(m.kind, m.text); flash(); hearingCue(); beepOnce(); vib(info.critical ? VIB.sos : VIB.msg);
     if (!info.critical) return;
+    closeSheet();
     S.alertMsg = m.client_id; $('#hSosTitle').textContent = t('voice_alert_title'); $('#hSosText').textContent = m.text; $('#hHelping').textContent = t('voice_ack_btn');
     $('#hSosView').hidden = false; startSiren(); $('#hHelping').focus();
   }
@@ -586,6 +604,7 @@ export async function initRooms(B, health = {}) {
   $('#joinForm').onsubmit = e => { e.preventDefault(); unlockAudio(); joinRoom($('#joinCode').value); };
   $('#resumeBtn').onclick = () => { const s = loadSession(); if (s) resumeRoom(s); };
   $('#soloBtn').onclick = () => show('solo');
+  window.addEventListener('dv-lang', e => { if (e.detail && e.detail !== S.lang) setLang(e.detail); }); // the Language select on the solo screen changes the whole UI
   $('#todayBtn').onclick = () => openSheet('shToday');
   voice = initVoice({ $, $$, t, lang: () => S.lang, setLang, speak, toast, toLanding: () => { show('landing'); renderResume(); },
     canConnect: () => !!health.rooms, send: (kind, text) => !!(S.client && S.role === 'signer' && S.mode === 'voice' && sendOwn(kind, text)),

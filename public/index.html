@@ -15,14 +15,15 @@
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fd1ff"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#101830"/><path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke="url(#g)" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
-    <div><h1>Dactylo<b>Vox</b></h1><p>Hands in. Voice out.</p></div>
+    <div><h1>Dactylo<b>Vox</b></h1><p data-i18n="s_tag"></p></div>
   </div>
   <div class="chips">
     <button type="button" id="roomsBtn" class="roomsbtn" data-i18n="talk_two"></button>
-    <span class="chip" id="llmChip">AI: checking…</span>
-    <span class="chip ok">On-device vision · video never leaves your phone</span>
+    <div class="seg" role="group" data-i18n-aria="s_lang_aria"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="ur" lang="ur">اردو</button></div>
+    <span class="chip" id="llmChip"></span>
+    <span class="chip ok" data-i18n="s_chip_dev"></span>
     <span class="chip" id="fps">– ms</span>
-    <button id="bigText" class="icon" aria-label="Toggle larger text" title="Larger text">A+</button>
+    <button id="bigText" class="icon" aria-pressed="false" data-i18n-title="s_big_title"><span aria-hidden="true">A+</span><span class="vh" data-i18n="s_big_aria"></span></button>
   </div>
 </header>
 
@@ -31,108 +32,108 @@
   <div class="stage" id="stage">
     <video id="v" playsinline muted></video><canvas id="c" width="640" height="480"></canvas>
     <div id="overlay">
-      <h2>Give every hand a voice</h2>
-      <p>Show a sign. DactyloVox recognises it in real time, builds a natural sentence with AI, and speaks it in English or Urdu.</p>
-      <div class="row center"><button id="start" class="go big">Start camera</button><button id="demo" class="sec big">Try demo (no camera)</button></div>
+      <h2 data-i18n="s_ov_h"></h2>
+      <p data-i18n="s_ov_p"></p>
+      <div class="row center"><button id="start" class="go big" data-i18n="s_start"></button><button id="demo" class="sec big" data-i18n="s_demo"></button></div>
     </div>
     <div id="count" hidden></div>
-    <div id="badge"><div class="ring" id="ring"></div><div><b id="bLabel">–</b><small id="bSrc">no hand</small></div></div>
-    <div id="demoTag" hidden>SIMULATED DEMO</div>
-    <button id="endDemo" class="enddemo" hidden aria-label="End demo (Esc)">&#x2715; End demo</button>
+    <div id="badge"><div class="ring" id="ring"></div><div><b id="bLabel">–</b><small id="bSrc"></small></div></div>
+    <div id="demoTag" hidden data-i18n="s_demotag"></div>
+    <button id="endDemo" class="enddemo" hidden data-i18n-aria="s_enddemo_aria"><span aria-hidden="true">&#x2715; </span><span data-i18n="s_enddemo"></span></button>
     <svg id="guide" viewBox="0 0 100 75" aria-hidden="true" preserveAspectRatio="none"><rect x="14" y="8" width="72" height="59" rx="10"/><path d="M14 22V8h14M72 8h14v14M86 53v14H72M28 67H14V53"/></svg>
     <div id="holdRing" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="42"/><circle class="val" id="hrVal" cx="50" cy="50" r="42" pathLength="100"/></svg><b id="hrLabel"></b></div>
   </div>
-  <p id="status" role="status">Click Start camera and allow access, or try the demo.</p>
+  <p id="status" role="status"></p>
   <div class="card">
-    <h2>Vocabulary <small>tap a card to say it · works without a camera</small></h2>
-    <p class="hint starter">Built-in cards are <b>starter hand shapes made for testing</b>. They are not Pakistan Sign Language and have not been checked with Deaf signers. Teach your own signs in <em>Teach</em>.</p>
+    <h2><span data-i18n="s_vocab"></span> <small data-i18n="s_vocab_sub"></small></h2>
+    <p class="hint starter" data-i18n="s_starter"></p>
     <div id="vocab" class="grid"></div>
   </div>
 </section>
 
 <section class="right">
-  <nav class="tabs" role="tablist" aria-label="Modes">
-    <button role="tab" id="callTab" aria-controls="tab-converse" aria-selected="false" data-tab="converse">Call</button>
-    <button role="tab" id="guideTab" aria-controls="tab-guide" aria-selected="true" data-tab="guide" class="on">Guide</button>
-    <button role="tab" id="teachTab" aria-controls="tab-teach" aria-selected="false" data-tab="teach">Teach</button>
-    <button role="tab" id="learnTab" aria-controls="tab-practice" aria-selected="false" data-tab="practice">Practice</button>
-    <button role="tab" id="coachTab" aria-controls="tab-coach" aria-selected="false" data-tab="coach">AI Coach</button>
+  <nav class="tabs" role="tablist" data-i18n-aria="s_tabs_aria">
+    <button role="tab" id="callTab" aria-controls="tab-converse" aria-selected="false" data-tab="converse" data-i18n="s_tab_call"></button>
+    <button role="tab" id="guideTab" aria-controls="tab-guide" aria-selected="true" data-tab="guide" class="on" data-i18n="s_tab_guide"></button>
+    <button role="tab" id="teachTab" aria-controls="tab-teach" aria-selected="false" data-tab="teach" data-i18n="s_tab_teach"></button>
+    <button role="tab" id="learnTab" aria-controls="tab-practice" aria-selected="false" data-tab="practice" data-i18n="s_tab_practice"></button>
+    <button role="tab" id="coachTab" aria-controls="tab-coach" aria-selected="false" data-tab="coach" data-i18n="s_tab_coach"></button>
   </nav>
 
   <div class="pane" id="tab-guide" role="tabpanel" aria-labelledby="guideTab">
     <div class="card guide">
-      <p class="eyebrow">WELCOME TO DACTYLOVOX</p>
-      <h2>Start with these simple steps</h2>
+      <p class="eyebrow" data-i18n="s_g_eyebrow"></p>
+      <h2 data-i18n="s_g_h"></h2>
       <ol class="guide-steps">
-        <li><b>Try it safely.</b> Choose <em>Try demo</em> on the camera panel to see how signs become words. No camera is needed.</li>
-        <li><b>Start a call.</b> Open <em>Call</em>, allow camera access, then sign or tap a vocabulary card. Press <em>Speak</em> to say your message aloud.</li>
-        <li><b>Make it yours.</b> Open <em>Teach</em> to add a sign, or <em>Practice</em> to check your hand shapes.</li>
-        <li><b>Get help anytime.</b> Tap the round <em>AI</em> button for tips about signs, practice, and accessibility.</li>
+        <li><b data-i18n="s_g1_h"></b> <span data-i18n="s_g1"></span></li>
+        <li><b data-i18n="s_g2_h"></b> <span data-i18n="s_g2"></span></li>
+        <li><b data-i18n="s_g3_h"></b> <span data-i18n="s_g3"></span></li>
+        <li><b data-i18n="s_g4_h"></b> <span data-i18n="s_g4"></span></li>
       </ol>
       <div class="row">
-        <button id="guideCall" class="go">Go to Call</button>
-        <button id="guideDemo" class="sec">Try the demo</button>
+        <button id="guideCall" class="go" data-i18n="s_g_call"></button>
+        <button id="guideDemo" class="sec" data-i18n="s_g_demo"></button>
       </div>
-      <p class="hint">Your custom signs stay in this browser. Camera video is processed on your device.</p>
+      <p class="hint" data-i18n="s_g_hint"></p>
     </div>
   </div>
 
   <div class="pane" id="tab-converse" role="tabpanel" aria-labelledby="callTab" hidden>
-    <div class="card cap"><h2>They said <span id="micState"></span></h2>
-      <div id="caption" aria-live="polite">Tap the microphone so the other person can talk, and their words appear here as live captions.</div>
-      <div class="row"><button id="mic" class="sec">🎤 Listen</button><div id="suggest" class="row"></div></div>
+    <div class="card cap"><h2><span data-i18n="s_said"></span> <span id="micState"></span></h2>
+      <div id="caption" aria-live="polite"><span data-i18n="s_caption0"></span></div>
+      <div class="row"><button id="mic" class="sec"></button><div id="suggest" class="row"></div></div>
     </div>
-    <div class="card"><h2>Conversation</h2><div id="log" aria-live="polite"><p class="empty">Your signs and their words will appear here.</p></div></div>
+    <div class="card"><h2 data-i18n="s_conv"></h2><div id="log" aria-live="polite"><p class="empty" data-i18n="s_conv_empty"></p></div></div>
     <div class="card say">
-      <h2>You are saying</h2>
-      <div id="words" class="words" aria-live="polite"><span class="empty">Hold a sign for half a second…</span></div>
+      <h2 data-i18n="s_saying"></h2>
+      <div id="words" class="words" aria-live="polite"></div>
       <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="row">
-        <button id="send" class="go">Speak</button><button id="undo" class="sec">Undo</button><button id="clear" class="sec">Clear</button>
+        <button id="send" class="go" data-i18n="s_speak"></button><button id="undo" class="sec" data-i18n="s_undo"></button><button id="clear" class="sec" data-i18n="s_clear"></button>
       </div>
       <div class="row opts">
-        <select id="lang" aria-label="Language"><option value="en">English</option><option value="ur">اردو Urdu</option></select>
-        <label><input type="checkbox" id="polish" checked> AI sentence</label>
-        <label><input type="checkbox" id="auto"> auto-speak after pause (off: you press Speak)</label>
+        <select id="lang" data-i18n-aria="s_lang_aria"><option value="en" lang="en">English</option><option value="ur" lang="ur">اردو</option></select>
+        <label><input type="checkbox" id="polish" checked> <span data-i18n="s_ai_sentence"></span></label>
+        <label><input type="checkbox" id="auto"> <span data-i18n="s_auto"></span></label>
       </div>
     </div>
   </div>
 
   <div class="pane" id="tab-practice" role="tabpanel" aria-labelledby="learnTab" hidden>
-    <div class="card"><h2>Practice hand shapes</h2>
+    <div class="card"><h2 data-i18n="s_prac_h"></h2>
       <div class="practice"><canvas id="pc" width="260" height="260"></canvas>
-        <div><div class="mut">Make this sign</div><div id="pTarget" class="target">–</div>
+        <div><div class="mut" data-i18n="s_prac_make"></div><div id="pTarget" class="target">–</div>
           <div class="bar"><i id="pBar"></i></div>
-          <div class="stats"><span>Score <b id="pScore">0</b></span><span>Streak <b id="pStreak">0</b></span><span>Best <b id="pBest">0</b></span></div>
-          <button id="pSkip" class="sec">Skip</button></div></div>
-      <p class="hint">Copy the glowing hand and hold it steady. The built-in shapes are test examples, <b>not Pakistan Sign Language</b>, so this is for checking that your own signs are distinct, not for learning a sign language.</p></div>
+          <div class="stats"><span><span data-i18n="s_score"></span> <b id="pScore">0</b></span><span><span data-i18n="s_streak"></span> <b id="pStreak">0</b></span><span><span data-i18n="s_best"></span> <b id="pBest">0</b></span></div>
+          <button id="pSkip" class="sec" data-i18n="s_skip"></button></div></div>
+      <p class="hint" data-i18n="s_prac_hint"></p></div>
   </div>
 
   <div class="pane" id="tab-teach" role="tabpanel" aria-labelledby="teachTab" hidden>
-    <div class="card"><h2>Teach a new sign (few-shot)</h2>
-      <div class="row"><input type="text" id="label" maxlength="40" placeholder="Word or phrase, e.g. Bathroom"><button id="teach" class="go">Record 30 samples</button></div>
+    <div class="card"><h2 data-i18n="s_teach_h"></h2>
+      <div class="row"><input type="text" id="label" maxlength="40" data-i18n-ph="s_label_ph"><button id="teach" class="go" data-i18n="s_record"></button></div>
       <div class="bar"><i id="tBar"></i></div>
-      <p class="hint">Press record, get ready during the 3-2-1, then hold the sign and rotate it slightly. Your signs are saved in this browser and count more than the built-in ones.</p>
+      <p class="hint" data-i18n="s_teach_hint"></p>
       <div id="mine"></div>
-      <div class="row"><button id="exp" class="sec">Export</button><button id="imp" class="sec">Import</button><button id="reset" class="sec">Reset mine</button><input type="file" id="file" accept="application/json" hidden></div>
+      <div class="row"><button id="exp" class="sec" data-i18n="s_export"></button><button id="imp" class="sec" data-i18n="s_import"></button><button id="reset" class="sec" data-i18n="s_reset"></button><input type="file" id="file" accept="application/json" hidden></div>
     </div>
   </div>
 
   <div class="pane" id="tab-coach" role="tabpanel" aria-labelledby="coachTab" hidden>
-    <div class="card"><h2>AI Coach <small>powered by Groq</small></h2>
+    <div class="card"><h2><span data-i18n="s_coach_h"></span> <small data-i18n="s_coach_sub"></small></h2>
       <div id="chat"></div>
-      <div class="row q"><button class="sec qb">Which phrases should I teach first?</button><button class="sec qb">Give me a 5-minute practice plan</button><button class="sec qb">How do I make my signs clearer?</button></div>
-      <div class="row"><input type="text" id="msg" placeholder="Ask anything about signs, practice or accessibility"><button id="ask" class="go">Ask</button></div>
+      <div class="row q"><button class="sec qb" data-i18n="s_coach_q1"></button><button class="sec qb" data-i18n="s_coach_q2"></button><button class="sec qb" data-i18n="s_coach_q3"></button></div>
+      <div class="row"><input type="text" id="msg" data-i18n-ph="s_coach_ph"><button id="ask" class="go" data-i18n="s_ask"></button></div>
     </div>
   </div>
 </section>
 </main>
 
-<button id="assistantFab" type="button" aria-label="Open AI assistant" title="Open AI assistant">AI</button>
-<footer>Built for inclusion · Vision runs in your browser (MediaPipe) · Language by Groq · Not a medical device and not an interpreter. In an emergency call your local emergency number. <a href="/privacy.html">Privacy</a></footer>
+<button id="assistantFab" type="button" data-i18n-aria="s_fab" data-i18n-title="s_fab">AI</button>
+<footer><span data-i18n="s_foot"></span> <a href="/privacy.html" data-i18n="privacy_link"></a></footer>
 </div><!-- /#solo -->
-<button id="sos" aria-label="Emergency: say I need help">SOS</button>
-<div id="sosView" hidden role="alert"><div><h1>I CANNOT SPEAK.<br>I NEED HELP.</h1><p>Please call for assistance.</p><small>tap to close</small></div></div>
+<button id="sos" data-i18n-aria="s_sos_aria">SOS</button>
+<div id="sosView" hidden role="alert"><div><h1><span id="sosV1" data-i18n="s_sosv_1"></span><br><span id="sosV2" data-i18n="s_sosv_2"></span></h1><p id="sosV3" data-i18n="s_sosv_3"></p><small data-i18n="s_sosv_close"></small></div></div>
 <div id="flash" class="edgeflash" aria-hidden="true"></div>
 
 <!-- ============ landing: choose how you talk ============ -->

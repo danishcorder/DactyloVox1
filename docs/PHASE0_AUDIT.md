@@ -200,8 +200,8 @@ Decisions received 2026-12-20: repo confirmed; Groq may process patient text; **
 | P1-2 Headers, CSP, docs, pins | **Done, one gap** | `backend/security.py` = `vercel.json`; docs closed; deps pinned. Gap: the camera path (MediaPipe from jsDelivr/Google) could not be exercised under the CSP here; use `CSP_REPORT_ONLY=1` first if the camera stops working after a deploy. |
 | P1-3 Room hardening | **Done** | Join approval (migration 005). Pending joiners see nothing. |
 | P1-4 Retention | **Done** | Purge on create, join, and (throttled) poll; `rate_hits` purged after 2 days. "Shorten stale live rows" not done. |
-| P1-5 Accessibility + axe in CI | Step D | |
-| P1-6 Solo UI i18n | Step D | |
+| P1-5 Accessibility + axe in CI | **Done** | axe-core (WCAG 2.0/2.1/2.2 A+AA rules) runs in real Chromium on every main screen in English and Urdu (landing, sheets, voice tabs, signer, welcome, join prompt, tour, hearing, SOS alert, all five solo tabs): 0 violations. Found and fixed: solo SOS button 2.97:1 contrast (now 5.26:1), Label-in-Name on 4 controls, no focus trap or inert background in dialogs, no arrow keys on solo tabs, SOS alert unable to take focus when a dialog was open. CI installs Chromium and fails if a browser test is skipped. Not covered by axe/automation: screen-reader listening tests (NVDA/VoiceOver/TalkBack), real-device zoom/text-size, and the decorative floating dots that can overlap text. |
+| P1-6 Solo UI i18n | **Done, needs native review** | ~140 strings in `SOLO_STR` (English + Urdu) cover the whole solo screen, its messages and the SOS screen; a test fails if any key is missing in either language or English remains on the Urdu screens. Sign labels (Hello, Water...) stay English: they are sign identifiers. All Urdu is unreviewed by a native speaker. |
 | P1-7 Performance baseline | Step E | needs a real low-end phone |
 | P1-8 Offline PWA | Step E | licence check first |
 | P1-9 Accuracy protocol | Step F | needs Deaf partners and consent text |
