@@ -32,6 +32,7 @@ th{background:#0e1528}
 <li><b>Voice-loss mode on one phone sends nothing to us.</b> Taps and typed words are spoken by your browser's voice. No AI model is used for them.</li>
 <li><b>If you connect a staff phone</b>, the phrases you tap, pain reports and words you type are sent as <b>text</b> through a room, like any two-phone conversation (see below). They are <b>never</b> sent to the AI model. Pain reports and phrases are plain text: do not treat this prototype as a medical record.</li>
 <li><b>Abuse limits:</b> to stop one connection from overloading the service, we keep a counter per IP address (for example "requests this minute") in our database for up to 2 days, then delete it. It holds no message text. A daily total for the AI service is kept the same way, with no IP address.</li>
+<li><b>Institution mode</b> (ward / branch page): its profile, phrases and needs, SOS and pain log are stored only in that browser (localStorage) and are not uploaded. Anyone with the unlocked device can read them, and they stay until the browser's site data is cleared or the file you export is deleted.</li>
 <li>No accounts. No advertising. No analytics scripts in the app.</li>
 </ul>
 
