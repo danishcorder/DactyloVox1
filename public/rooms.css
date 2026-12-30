@@ -1304,3 +1304,10 @@ body[data-rooms="on"] .roomsbtn { display: inline-flex; }
 .teach-sub { margin: 6px 0 0; font-size: 0.92rem; color: var(--mut); }
 .teach-mine { display: flex; flex-wrap: wrap; gap: 6px; min-height: 32px; }
 
+
+/* ---------- mobile: headings wrap, content clears floating buttons ---------- */
+@media (max-width:480px){
+  h1,h2,h3,.lead2,.codeline{overflow-wrap:anywhere;white-space:normal;text-overflow:clip}
+  .panel{max-height:calc(100dvh - 24px);overflow-y:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  .qrbox{width:min(220px,72vw)}
+}

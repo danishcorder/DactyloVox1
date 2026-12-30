@@ -6,7 +6,10 @@
       "src": "server.js",
       "use": "@vercel/node",
       "config": {
-        "includeFiles": ["lib/**", "public/**"]
+        "includeFiles": [
+          "lib/**",
+          "public/**"
+        ]
       }
     }
   ],
@@ -14,6 +17,12 @@
     {
       "src": "/(.*)",
       "dest": "/server.js"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/cleanup",
+      "schedule": "0 3 * * *"
     }
   ]
 }
