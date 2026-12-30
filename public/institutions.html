@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For institutions · DactyloVox</title>
+<meta name="description" content="Local-first ward/branch profile, custom phrases, and a needs/SOS/pain log with acknowledgement times for DactyloVox Care and Access pilots.">
+<meta name="theme-color" content="#050e1f">
+<style>
+:root{--bg:#050e1f;--surface:#0a1833;--surface2:#0f2347;--line:rgba(234,179,8,.28);--ink:#f8fafc;--mut:#b6c4dc;--gold:#eab308;--gold-hi:#fde68a;--bad:#f43f5e;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 system-ui,-apple-system,"Noto Nastaliq Urdu",sans-serif}
+main{max-width:56rem;margin:0 auto;padding:20px 16px 60px}h1{font-size:1.8rem;margin:.2em 0}h2{font-size:1.25rem;margin:0 0 .5em}
+a{color:var(--gold-hi)}.mut{color:var(--mut)}section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
+label{display:block;margin:.6em 0 .2em;font-weight:600}input,select,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);
+background:var(--surface2);color:var(--ink);font:inherit}button{padding:11px 16px;border-radius:999px;border:1px solid var(--line);
+background:var(--surface2);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;min-height:44px}
+button.go{background:var(--gold);color:#1a1200;border-color:transparent}button.sos{background:var(--bad);color:#fff;border-color:transparent}
+button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1 1 auto}
+.stats{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.stat{background:var(--surface2);border-radius:12px;padding:12px}.stat b{display:block;font-size:1.6rem;color:var(--gold-hi)}
+ul{list-style:none;padding:0;margin:.5em 0}li{display:flex;gap:10px;align-items:center;justify-content:space-between;
+padding:10px 0;border-bottom:1px solid var(--line)}li .txt{overflow-wrap:anywhere}
+.tag{font-size:.8rem;font-weight:800;text-transform:uppercase;color:var(--gold-hi)}
+.tag.sos{color:var(--bad)}.ack{color:var(--ok);font-size:.9rem}.note{border:2px solid var(--gold);border-radius:12px;padding:10px 14px}
+:focus-visible{outline:3px solid var(--gold-hi);outline-offset:2px}
+</style></head><body><main>
+<p><a href="/">← DactyloVox</a> · <a href="/pricing.html">Pricing</a> · <a href="/privacy.html">Privacy</a></p>
+<h1>For institutions: ward / branch mode</h1>
+<p class="mut">Local-first pilot tool for DactyloVox Care (wards) and Access (branches): a device
+profile, custom phrases, and a needs / SOS / pain log with acknowledgement times. Everything on
+this page is stored <b>only on this device</b> (browser storage) — nothing is uploaded. Export the
+log as JSON to share pilot numbers. This MVP page is in English; the main app is Urdu/English.</p>
+<p class="note"><b>Communication aid, not a medical device or certified interpreter.</b> Logging an
+SOS here does not call anyone — it records that help was requested on this device. In an emergency
+call your local emergency number and follow your institution's own escalation process.</p>
+
+<section aria-labelledby="dashH"><h2 id="dashH">Dashboard</h2>
+<p class="mut" id="profileSummary">No profile set yet.</p>
+<div class="stats">
+<div class="stat"><b id="stNeeds">0</b>needs + pain today</div>
+<div class="stat"><b id="stSos">0</b>SOS today</div>
+<div class="stat"><b id="stUnacked">0</b>not yet acknowledged</div>
+<div class="stat"><b id="stMedian">—</b>median ack time</div>
+</div>
+<div class="row"><button type="button" id="exportBtn" class="go">Export log as JSON</button></div>
+</section>
+
+<section aria-labelledby="logH"><h2 id="logH">Log a need, pain or SOS</h2>
+<label for="logKind">Type</label>
+<select id="logKind"><option value="need">Need</option><option value="pain">Pain</option><option value="sos">SOS</option></select>
+<label for="logText">What is needed? (optional for SOS)</label>
+<input id="logText" maxlength="240" dir="auto" placeholder="e.g. I need water">
+<label for="logPain">Pain level 0–10 (pain only)</label>
+<input id="logPain" type="number" min="0" max="10" step="1" inputmode="numeric">
+<label for="logPart">Body part (pain only)</label>
+<input id="logPart" maxlength="60" dir="auto" placeholder="e.g. chest">
+<div class="row"><button type="button" id="logBtn" class="go">Add to log</button>
+<button type="button" id="sosBtn" class="sos">SOS — log now</button></div>
+<p class="mut" id="logMsg" role="status"></p>
+<h2 style="margin-top:1.2em">Log (newest first)</h2>
+<ul id="logList"></ul>
+</section>
+
+<section aria-labelledby="phraseH"><h2 id="phraseH">Custom phrases</h2>
+<p class="mut">Tap “Log need” when a patient/customer uses a phrase, so it counts in the pilot log.
+Editing phrases is PIN-locked once a PIN is set.</p>
+<ul id="phraseList"></ul>
+<label for="phraseText">New phrase</label>
+<input id="phraseText" maxlength="160" dir="auto" placeholder="e.g. Please call my family">
+<div class="row"><button type="button" id="phraseBtn" class="go">Add phrase</button></div>
+</section>
+
+<section aria-labelledby="profH"><h2 id="profH">Ward / branch profile &amp; PIN</h2>
+<p class="mut">The PIN is a <b>device lock</b> for editing the profile and phrases — it is not
+account security, and anyone with this unlocked device can read the local log. Only a SHA-256 hash
+of the PIN is stored, never the PIN itself.</p>
+<p class="mut" id="lockMsg" role="status"></p>
+<label for="pinInput">PIN (4–8 digits) — unlock, or set/change</label>
+<input id="pinInput" type="password" inputmode="numeric" autocomplete="off" maxlength="8">
+<div class="row"><button type="button" id="unlockBtn">Unlock editing</button>
+<button type="button" id="setPinBtn">Set / change PIN</button></div>
+<label for="profName">Ward / branch name</label>
+<input id="profName" maxlength="80" dir="auto" placeholder="e.g. Ward 4 — City Hospital">
+<label for="profType">Type</label>
+<select id="profType"><option value="care">Care — hospital ward / clinic</option>
+<option value="access">Access — bank / counter / campus branch</option></select>
+<div class="row"><button type="button" id="profBtn" class="go">Save profile</button></div>
+</section>
+</main>
+<script type="module" src="/institutions.js"></script></body></html>

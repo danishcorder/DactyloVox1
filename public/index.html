@@ -4,6 +4,12 @@
 <title>DactyloVox: hands in, voice out</title>
 <meta name="description" content="Real-time hand-gesture to speech for people with hearing and speech disabilities. Few-shot learning, Groq-powered AI, English and Urdu.">
 <meta name="theme-color" content="#070b16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DactyloVox">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon.svg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101830'/%3E%3Cpath d='M20 44V26m8 18V16m8 28V18m8 26V24M16 36l-2-6' stroke='%234fd1ff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,6 +19,7 @@
 <link rel="stylesheet" href="/voice.css">
 </head><body data-mode="boot">
 <script src="/boot.js"></script>
+<div id="bootSplash" role="status" aria-label="Loading DactyloVox"><div class="boot-card"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b1d3d"/><path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke="#f5c542" stroke-width="5" stroke-linecap="round" fill="none"/></svg><b>DactyloVox</b><span>Hands in. Voice out.</span><i class="boot-bar" aria-hidden="true"></i></div></div>
 <div class="aurora" aria-hidden="true"></div>
 <div id="solo">
 <header class="top">
@@ -221,7 +228,7 @@
 </main>
 
 <button id="assistantFab" type="button" aria-label="Open AI assistant" title="Open AI assistant">AI</button>
-<footer>Built for inclusion · Vision runs in your browser (MediaPipe) · Language by Groq · Not a medical device and not an interpreter. In an emergency call your local emergency number. <a href="/privacy.html">Privacy</a></footer>
+<footer>Built for inclusion · Vision runs in your browser (MediaPipe) · Language by Groq · Not a medical device and not an interpreter. In an emergency call your local emergency number. <a href="/privacy.html">Privacy</a> · <a href="/pricing.html">Pricing</a> · <a href="/institutions.html">For institutions</a></footer>
 </div><!-- /#solo -->
 <button id="sos" aria-label="Emergency: say I need help">SOS</button>
 <div id="sosView" hidden role="button" tabindex="0" aria-label="Emergency message showing. Press Enter, Space, or Escape to close."><div><h1>I CANNOT SPEAK.<br>I NEED HELP.</h1><p>Please call for assistance.</p><small>tap or press Escape to close</small></div></div>
@@ -267,7 +274,7 @@
 
     <p id="landErr" class="err" role="alert"></p>
     <p class="safety" role="note" data-i18n="safety"></p>
-    <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a></p>
+    <p class="privacy"><span data-i18n="privacy"></span> <a href="/privacy.html" target="_blank" rel="noopener" data-i18n="privacy_link"></a> · <a href="/pricing.html">Pricing</a> · <a href="/institutions.html">For institutions</a></p>
   </div>
 </div>
 

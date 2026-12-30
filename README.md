@@ -2,6 +2,10 @@
 
 Real-time hand-sign to speech for people with hearing and speech disabilities. Two-way: signs become a natural spoken sentence, and the other person's speech becomes live captions with one-tap smart replies. English and Urdu.
 
+**Business model:** B2B accessibility SaaS — free forever for individuals, paid per ward/branch by institutions. See [pricing](public/pricing.html) (served at `/pricing.html`), [institution mode](public/institutions.html) (`/institutions.html`: local-first ward/branch profile, custom phrases, needs/SOS/pain log with ack times), and the operating plan in [docs/SAAS.md](docs/SAAS.md).
+
+**AI status, honestly:** AI sentence building/replies/coach run on Groq **only when `GROQ_API_KEY` is set on the server**; until it is set in production, the app uses rule-based fallbacks and labels itself accordingly ("AI: offline mode (rules)"). Critical words (pain, help, doctor…) always bypass the model. Groq use is capped by a hard daily budget shared across instances in Postgres (`GROQ_DAILY_CAP`, `lib/budget.js`).
+
 ## New: two people, two phones
 A Deaf (signing) person and a hearing person talk through **their own phones**, each with an interface built for them.
 - **Signer screen (visual first):** huge live captions, a hand-framing guide with distance and light hints, a big hold-to-confirm ring, a **sentence preview with Edit / Send / Cancel** before anything is sent, "Wrong? Tap to fix" on every recognised word, quick pictogram buttons (Yes, No, Wait, Repeat, Slower, Write it, I am Deaf), animated hand pictograms for every sign, visual + vibration alerts (never sound only, max 2 flashes per second, steady banner under reduced motion), simple-words mode and Urdu (RTL).
@@ -35,61 +39,48 @@ flowchart LR
   Cap --> Sug[/api/suggest - Groq/] --> TTS
 ```
 
-## Deploy on Vercel (5 minutes)
-1. Push this folder to a GitHub repo (`.env` is git-ignored, never commit your key).
-2. On vercel.com choose **Add New, Project**, import the repo. Framework preset: **Other**. No build command.
-3. **Storage, Neon** (optional but needed for rooms): in the Vercel dashboard open **Storage / Marketplace, add Neon Postgres** and connect it to the project. Vercel injects `DATABASE_URL` for you; check that it is the **pooled** string (host contains `-pooler`). Otherwise copy the *pooled* connection string from the Neon dashboard.
-4. **Settings, Environment Variables**: add `GROQ_API_KEY` (from console.groq.com/keys), `CRON_SECRET` (any long random string; protects the daily cleanup), and optionally `FEEDBACK_URL`, `GROQ_MODEL`, `GROQ_MODEL_SMART`.
-5. **Create or update the tables** (run again after every update that adds a file to `migrations/`, and **before** deploying it; `003` adds the voice-loss message kinds, `004` the shared rate-limit counters, `005` join approval) from your machine: `pip install -r requirements.txt`, put the same `DATABASE_URL` in `.env`, then run `python -m tools.setup_db` (applies `migrations/*.sql`, safe to run again).
-6. Deploy. Camera and mic need HTTPS, which Vercel provides.
+## Stack
+Node 22 + Express 5 (`server.js`, `lib/`), vanilla JS frontend in `public/` (no build step), Postgres (Neon) for two-phone rooms with an in-memory fallback, Groq for AI sentences/replies/coach and Whisper captions fallback, MediaPipe Tasks Vision in the browser for on-device hand/face tracking. The room tables are created automatically on first use (`lib/rooms.js`); there are no migrations to run.
 
-CLI alternative: `npm i -g vercel && vercel --prod`, then `vercel env add GROQ_API_KEY`.
-
-Notes: Vercel serves `public/` from its CDN and runs `app.py` (FastAPI) as the API. `vercel.json` registers a daily cron (`/api/cron/cleanup`) that deletes expired rooms. Taught signs are stored client-side in the browser; only room text goes to Neon. If your key was ever pasted in a chat or screenshot, rotate it.
+## Deploy on Vercel
+1. Import the repo on vercel.com. Framework preset: **Other**. No build command. `vercel.json` routes all traffic to `server.js` and registers a daily cron (`0 3 * * *`) hitting `/api/cron/cleanup` to delete expired rooms.
+2. **Neon Postgres** (needed for two-phone rooms): add it from Vercel Storage/Marketplace and connect it, or set `DATABASE_URL` to the **pooled** connection string (host contains `-pooler`). Without it, rooms use an ephemeral in-memory store and may not survive across serverless instances.
+3. **Environment variables**: set `GROQ_API_KEY` (AI features; without it the app runs on rule-based fallbacks and says so), `CRON_SECRET` (long random string; Vercel sends it as `Authorization: Bearer <secret>` to the cleanup cron — without it that endpoint is disabled), and optionally `FEEDBACK_URL`, `GROQ_MODEL`, `GROQ_MODEL_SMART`.
+4. Deploy. Camera and microphone need HTTPS, which Vercel provides.
 
 ## Environment variables
 | Variable | Needed for | Notes |
 |---|---|---|
-| `GROQ_DAILY_CAP` | hard cap on HTTP calls to Groq per UTC day, all users together (default 1500). When reached the app behaves as if there were no key | spend ceiling; set to 0 to switch the model off |
-| `LLM_IP_DAILY` | AI-backed requests per IP per UTC day (default 300) | |
-| `RATE_LIMIT_PER_MIN` | AI-backed requests per IP per minute (default 45) | |
-| `TRUSTED_PROXY_HOPS` | only if you self-host behind your own proxy: how many proxies append to `X-Forwarded-For` (on Vercel this is not needed) | without it the header is ignored, so it cannot be spoofed |
-| `ENABLE_DOCS=1` | local dev only: serve `/api/docs` (closed otherwise) | |
-| `CSP_REPORT_ONLY=1` | send the Content-Security-Policy as report-only (violations are logged in the browser console, nothing is blocked) | use if a new feature is blocked after a deploy |
-| `GROQ_API_KEY` | AI sentences, smart replies, coach, Whisper fallback | app still works without it (rule-based fallbacks) |
-| `DATABASE_URL` | rooms (two phones) | **Neon pooled** connection string. Missing/unreachable: room UI hidden |
-| `CRON_SECRET` | daily cleanup cron | Vercel sends it as `Authorization: Bearer ...`; without it the endpoint is disabled |
-| `FEEDBACK_URL` | "Send feedback" link in the menu | `mailto:` or `https:`. The link is hidden until this is set |
-| `ROOMS_CREATE_PER_MIN` `ROOMS_POLL_PER_MIN` `ROOMS_MSG_PER_MIN` `ROOMS_LIVE_PER_MIN` | tuning | defaults 10 / 120 / 60 / 240 |
-| `DEV_MEMORY_ROOMS=1` | local testing without a database | in-memory, one process, ignored on Vercel |
+| `GROQ_API_KEY` | AI sentences, smart replies, coach, Whisper fallback | optional; rule fallbacks otherwise |
+| `DATABASE_URL` (or `POSTGRES_URL` / `NEON_DATABASE_URL`) | two-phone rooms | Neon pooled string; missing = in-memory rooms |
+| `CRON_SECRET` | daily expired-room cleanup | endpoint disabled without it |
+| `PORT` | local server port | default 3000 |
+| `GROQ_DAILY_CAP` | hard cap on Groq calls per UTC day (default 1500) | shared across instances via Postgres `budget_counters` when `DATABASE_URL` is set, in-memory fallback otherwise; set 0 to switch the model off |
+| `LLM_IP_DAILY` / `RATE_LIMIT_PER_MIN` | per-IP AI limits (defaults 300/day, 45/min) | in-memory, per instance |
+| `ROOMS_CREATE_PER_MIN` `ROOMS_POLL_PER_MIN` `ROOMS_MSG_PER_MIN` `ROOMS_LIVE_PER_MIN` | room rate-limit tuning | defaults 60 / 180 / 120 / 240 |
+| `FEEDBACK_URL` | "Send feedback" menu link | hidden until set |
+| `GROQ_MODEL` / `GROQ_MODEL_SMART` | model overrides | defaults in `lib/llm.js` |
+| `CSP_REPORT_ONLY=1` | report-only Content-Security-Policy | debugging aid |
+| `TRUSTED_PROXY_HOPS` | self-hosting behind your own proxy only | not needed on Vercel |
 
 ## Run locally
-    python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-    pip install -r requirements.txt
-    cp .env.example .env     # add GROQ_API_KEY
-    uvicorn app:app --reload
-    # open http://localhost:8000
+    npm install
+    cp .env.example .env     # optional: add GROQ_API_KEY / DATABASE_URL
+    npm start                # node server.js
+    # open http://localhost:3000
 
-### Test two devices locally
-**Without a database (fastest):** `DEV_MEMORY_ROOMS=1 uvicorn app:app --reload` (Windows PowerShell: `$env:DEV_MEMORY_ROOMS=1; uvicorn app:app --reload`). Open `http://localhost:8000` in window 1 and click **I use signs**; copy the link from the invite sheet into a second window (use a private window so it has its own storage) and it joins as the hearing person. No camera? On the signer window press **Try demo (no camera)** or open the **Signs** list and tap words.
+Without `DATABASE_URL`, rooms run in-memory (one process) — enough to test two windows locally: open the site, choose **I use signs**, copy the invite link into a private window, and it joins as the hearing person. No camera? Use **Try demo (no camera)** or tap vocabulary cards. Phones need HTTPS for camera/mic, so test those on the deployed site.
 
-**With Neon:** put the pooled `DATABASE_URL` in `.env`, run `python -m tools.setup_db` once, then `uvicorn app:app --reload` and do the same. Use a Neon *branch* for development.
+## App (PWA + Android)
+The site is an installable PWA: `public/manifest.webmanifest` + `public/sw.js` precache the app shell (never `/api/`), so the patient board and taught signs open offline. Android packaging via Capacitor is scaffolded in `capacitor.config.json`; see [docs/APP.md](docs/APP.md) for build steps, permissions, and the offline-MediaPipe / push-SOS gaps to close before Play submission.
 
-**Two phones on the deployed site:** see the demo script below. Phones need HTTPS for camera and microphone (Vercel provides it). On a laptop you can also use `localhost`.
+## Tests
+    npm test                 # unit tests, no extra deps
 
-## Tests (`pip install -r requirements-dev.txt && pytest -q`)
-- Original: API fallbacks, mocked Groq paths, model-fallback retry, rate limiting, validation, seed-model accuracy, JS/Python feature parity.
-- **Rooms** (`tests/test_rooms.py`, in-memory fake repo): role assignment both ways, room full, token required (room code alone cannot post or read), role taken from the token not the body, idempotent `client_id`, poll cursor, receipts, live captions, validation, expiry + cleanup + cron secret, separate rate-limit buckets, DB-down behaviour, pooler-safe connection settings, and that text is never rendered as HTML.
-- **Real Postgres (optional):** `TEST_DATABASE_URL=postgresql://... pytest tests/test_rooms.py` runs the very same tests against `PgRepo` (use a Neon branch; it cleans up the rooms it creates).
-- **jsdom smoke test** (`cd tests/smoke && npm install && npm test`, also run by pytest when installed): boots a dev server and drives a signer window, a hearing window and a solo window: create room, join, signer message appears on the hearing side (and is spoken), hearing caption appears on the signer side, SOS flow, receipts, Urdu/RTL, delete conversation, first-use guide and AI shortcut, and the End demo button (twice-start, Esc, camera start).
+Unit tests cover the k-NN/feature core (`tests/core.test.mjs`), the voice-loss board and pain templates (`tests/voice.test.mjs`), LLM fallbacks and the critical-word verbatim bypass with no API key (`tests/llm.test.mjs`), QR invite rendering (`tests/qr.test.mjs`), institution-mode logic (`tests/institution.test.mjs`), and the shared Groq budget (`tests/budget.test.mjs`). CI also syntax-checks every JS file and verifies English/Urdu string parity. Camera, microphone, and real-Postgres flows still need manual/device testing.
 
 ## Pre-trained starter model
-`public/seed.json` holds 840 synthetic samples (14 signs x 60): Hello, Yes, Good, I, Peace, Please, I love you, Water, Help, No, Thank you, Call me, Doctor, Food. They come from a parametric 21-point hand model (finger curl, splay, thumb pose, roll/tilt, mirroring, noise).
-
-    python -m tools.synth seed    # regenerate
-    python -m tools.synth eval    # held-out accuracy and noise sweep
-
-Held-out **synthetic** accuracy is about 99%. This is not a real-camera number: real hands differ, so re-teach any sign that misfires (your samples outweigh the seed). Measure real accuracy before quoting one.
+`public/seed.json` holds 840 synthetic samples (14 signs x 60): Hello, Yes, Good, I, Peace, Please, I love you, Water, Help, No, Thank you, Call me, Doctor, Food, from a parametric 21-point hand model. These are **starter hand shapes for testing — not Pakistan Sign Language** and not validated with Deaf signers. Synthetic accuracy is not a real-camera number: re-teach any sign that misfires (your samples outweigh the seed), and measure real accuracy before quoting one.
 
 ## Two-phone demo script (3 minutes)
 1. Phone A (signer): open the site, tap the **hand** card (**I use signs**). Tap **Start camera**. An invite sheet shows a QR code.

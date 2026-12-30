@@ -557,4 +557,5 @@ async function fetchHealth(){
   try{await initRooms({$,$$,st,api,speak,startListening,labels,template,toast,hooks,tidy,switchTab,stopDemo,drawHand,fitPts,video:v,
     setTrackMode,startTeach,removeCustomGesture,getCustomList,expandCarePhrase,isFaceSample,
     setLang:l=>{$('#lang').value=l;if($('#careLang'))$('#careLang').value=l},getLang:lang},h)}catch(e){console.error('rooms UI failed to start',e);document.body.dataset.mode='solo'}
+  window.__dvBooted?.();
 })();

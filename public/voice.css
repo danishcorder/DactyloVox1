@@ -89,3 +89,9 @@
 .vmain{padding-bottom:16px}
 .vtile{align-items:center;justify-content:center}.vtile .ico{display:flex}
 .todaylist{padding-inline-start:1.2rem;display:flex;flex-direction:column;gap:12px;font-size:1.1rem;line-height:1.4}
+
+/* ---------- mobile: clear floating buttons / safe area ---------- */
+@media (max-width:480px){
+  .vfoot{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  h1,h2,h3{overflow-wrap:anywhere;white-space:normal}
+}

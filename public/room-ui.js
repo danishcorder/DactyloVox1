@@ -792,7 +792,7 @@ export async function initRooms(B, health = {}) {
     const waitEl = $('#shWait');
     if (waitEl) waitEl.textContent = health.rooms_ephemeral ? `${t('waiting_peer')} ${t('share_db_warn')}` : t('waiting_peer');
     $('#qrBox').replaceChildren(); openSheet('shShare');
-    if (await loadQR()) { try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('#qrBox').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); /*static*/ } catch (e) { /* link and code still work */ } }
+    if (await loadQR()) { try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); $('#qrBox').innerHTML = q.createSvgTag(6, 2) /* vendor API is positional: createSvgTag(cellSize, margin) */; /*static*/ } catch (e) { /* link and code still work */ } }
   }
   $('#shCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#shareLink').value); } catch (e) { $('#shareLink').select(); document.execCommand?.('copy'); } toast(t('t_copied')); };
   $('#shShareBtn').onclick = () => navigator.share?.({ title: 'DactyloVox', url: $('#shareLink').value }).catch(() => {});
