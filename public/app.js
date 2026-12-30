@@ -321,6 +321,7 @@ function stopDemo(showOverlay=true){
   hooks.camState?.(st.hl?'live':'off');
 }
 function startDemo(){
+  if(!st.seed.length){seedReady.then(()=>{if(st.seed.length)startDemo()});return}   // starter signs still loading
   if(st.demo)return;                                    // starting twice must never create a second loop
   const me=st.demo={t:0,added:[]},alive=()=>st.demo===me;
   $('#overlay').hidden=true;$('#demoTag').hidden=false;$('#endDemo').hidden=false;cv.width=640;cv.height=480;
@@ -530,6 +531,7 @@ $('#bigText').onclick=()=>document.documentElement.classList.toggle('big');
 $('#lang').onchange=()=>{if($('#careLang'))$('#careLang').value=$('#lang').value;if(st.listening){toggleListen();toggleListen()}};
 
 // ---------- boot ----------
+let seedReady=Promise.resolve();
 async function fetchHealth(){
   for(let attempt=0;attempt<2;attempt++){
     try{
@@ -543,12 +545,11 @@ async function fetchHealth(){
 (async()=>{
   try{st.user=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){}
   try{if(localStorage.getItem(GUIDE_SEEN)==='1')switchTab('converse')}catch(e){}
-  const [seedRes,healthRes]=await Promise.all([
-    fetch('/seed.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).catch(()=>null),
-    fetchHealth(),
-  ]);
-  if(seedRes)st.seed=seedRes;else toast('Could not load starter signs');
-  renderVocab();renderWords();
+  // The starter signs (about 300 KB) are not needed to show the app, so they load in parallel and never delay the first screen.
+  seedReady=fetch('/seed.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+    .then(d=>{st.seed=d;st.tpl={};renderVocab()}).catch(()=>toast('Could not load starter signs'));
+  renderWords();
+  const healthRes=await fetchHealth();
   const h=healthRes||{rooms:true};
   const c=$('#llmChip');
   if(healthRes){c.textContent=h.llm?'Groq AI · live':'AI: offline mode (rules)';c.classList.toggle('live',!!h.llm)}
