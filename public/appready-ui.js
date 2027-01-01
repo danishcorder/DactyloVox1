@@ -107,3 +107,26 @@ document.addEventListener('click', (e) => {
 
 apply(); buildPanel(); renderSosCard();
 window.__dactylovoxSettings = () => settings;
+
+document.querySelector('#sideVoice')?.addEventListener('click', () => document.querySelector('#pickVoice')?.click());
+document.querySelector('#sideA11y')?.addEventListener('click', () => document.querySelector('#a11yBtn')?.click());
+
+// Hamburger drawer sidebar: all tabs live inside it.
+const drawer=document.querySelector('#sideDrawer'),backdrop=document.querySelector('#sideBackdrop'),menuBtn=document.querySelector('#menuBtn');
+function setDrawer(open){
+  drawer?.classList.toggle('open',open);
+  drawer?.setAttribute('aria-hidden',String(!open));
+  if(backdrop)backdrop.hidden=!open;
+  menuBtn?.setAttribute('aria-expanded',String(open));
+  if(open)document.querySelector('#menuClose')?.focus();else menuBtn?.focus();
+}
+menuBtn?.addEventListener('click',()=>setDrawer(true));
+document.querySelector('#menuClose')?.addEventListener('click',()=>setDrawer(false));
+backdrop?.addEventListener('click',()=>setDrawer(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer?.classList.contains('open'))setDrawer(false)});
+drawer?.querySelectorAll('.tabs button,.side-links button,.side-links a').forEach(el=>el.addEventListener('click',()=>setDrawer(false)));
+if(new URLSearchParams(location.search).get('menu')==='1')setDrawer(true);
+
+document.querySelector('#sideBigText')?.addEventListener('click', () => document.querySelector('#bigText')?.click());
+const aiChip=document.querySelector('#llmChip'),sideAi=document.querySelector('#sideAiStatus');
+if(aiChip&&sideAi){const sync=()=>sideAi.textContent=aiChip.textContent;sync();new MutationObserver(sync).observe(aiChip,{childList:true,characterData:true,subtree:true});}

@@ -1,11 +1,11 @@
 // DactyloVox service worker: offline app shell. Bump CACHE_VERSION on shell changes.
-const CACHE_VERSION = 'dactylovox-v6';
+const CACHE_VERSION = 'dactylovox-v7';
 const SHELL = [
   '/', '/index.html', '/privacy.html', '/pricing.html', '/institutions.html', '/manifest.webmanifest',
   '/style.css', '/rooms.css', '/voice.css',
   '/boot.js', '/app.js', '/room-ui.js', '/voice-ui.js',
   '/core.mjs', '/institution.mjs', '/institutions.js', '/hints.mjs', '/icons.mjs', '/roomclient.mjs', '/strings.mjs', '/voice.mjs',
-  '/seed.json', '/img/icon.svg', '/img/hero.svg', '/img/icon-192.png', '/img/icon-512.png', '/img/icon-maskable-512.png', '/img/apple-touch-icon.png',
+  '/seed.json', '/img/icon.svg', '/img/logo.svg', '/img/hero.svg', '/img/icon-192.png', '/img/icon-512.png', '/img/icon-maskable-512.png', '/img/apple-touch-icon.png',
   '/install.js', '/appready.mjs', '/appready-ui.js', '/offline.html',
   '/vendor/qrcode-generator-1.4.4.js',
 ];

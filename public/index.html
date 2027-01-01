@@ -31,12 +31,13 @@
 </head><body data-mode="boot">
 <a class="skip-link" href="#status">Skip to main controls</a>
 <script src="/boot.js"></script>
-<div id="bootSplash" role="status" aria-label="Loading DactyloVox"><div class="boot-card"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b1d3d"/><path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke="#f5c542" stroke-width="5" stroke-linecap="round" fill="none"/></svg><b>DactyloVox</b><span>Hands in. Voice out.</span><i class="boot-bar" aria-hidden="true"></i></div></div>
+<div id="bootSplash" role="status" aria-label="Loading DactyloVox"><div class="boot-card"><img class="boot-logo" src="/img/logo.svg" alt="" width="150" height="150"><b>DactyloVox</b><span>Hands in. Voice out.</span><i class="boot-bar" aria-hidden="true"></i></div></div>
 <div class="aurora" aria-hidden="true"></div>
 <div id="solo">
 <header class="top">
+  <button type="button" id="menuBtn" class="icon menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sideDrawer"><span aria-hidden="true">☰</span></button>
   <div class="brand">
-    <svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#d99b16"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0b1d3d" stroke="#eab308" stroke-opacity="0.35" stroke-width="2"/><path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke="url(#g)" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
+    <img class="brand-logo" src="/img/logo.svg" alt="" width="46" height="46">
     <div><h1>Dactylo<b>Vox</b></h1><p>Hands in. Voice out.</p></div>
   </div>
   <div class="chips">
@@ -50,6 +51,29 @@
 </header>
 
 <main>
+  <div id="sideBackdrop" hidden></div>
+  <aside class="sidebar drawer" id="sideDrawer" aria-label="DactyloVox sections" aria-hidden="true">
+    <div class="drawer-head"><b>DactyloVox</b><small>Hands in. Voice out.</small><button type="button" id="menuClose" class="icon" aria-label="Close menu">✕</button></div>
+    <nav class="tabs side-tabs" role="tablist" aria-label="Modes" aria-orientation="vertical">
+      <button role="tab" id="guideTab" aria-controls="tab-guide" aria-selected="true" data-tab="guide" class="on"><span class="side-ico" aria-hidden="true">🏠</span><span class="side-txt"><b>Home</b><small>Start here, simple steps</small></span></button>
+      <button role="tab" id="callTab" aria-controls="tab-converse" aria-selected="false" data-tab="converse"><span class="side-ico" aria-hidden="true">✋</span><span class="side-txt"><b>Call</b><small>Sign, speak, captions</small></span></button>
+      <button role="tab" id="careTab" aria-controls="tab-care" aria-selected="false" data-tab="care"><span class="side-ico" aria-hidden="true">🩺</span><span class="side-txt"><b>1-to-1 Care</b><small>Patient &amp; relative</small></span></button>
+      <button role="tab" id="teachTab" aria-controls="tab-teach" aria-selected="false" data-tab="teach"><span class="side-ico" aria-hidden="true">🎓</span><span class="side-txt"><b>Teach</b><small>Your own signs</small></span></button>
+      <button role="tab" id="learnTab" aria-controls="tab-practice" aria-selected="false" data-tab="practice"><span class="side-ico" aria-hidden="true">🎯</span><span class="side-txt"><b>Practice</b><small>Learn the signs</small></span></button>
+      <button role="tab" id="coachTab" aria-controls="tab-coach" aria-selected="false" data-tab="coach"><span class="side-ico" aria-hidden="true">🤖</span><span class="side-txt"><b>AI Coach</b><small>Ask anything</small></span></button>
+    </nav>
+    <div class="side-links">
+      <button type="button" id="sideVoice"><span class="side-ico" aria-hidden="true">🛏️</span><span class="side-txt"><b>Patient Board</b><small>Tap to talk, pain scale</small></span></button>
+      <a href="/institutions.html"><span class="side-ico" aria-hidden="true">🏥</span><span class="side-txt"><b>For Institutions</b><small>Wards &amp; branches</small></span></a>
+      <a href="/pricing.html"><span class="side-ico" aria-hidden="true">💳</span><span class="side-txt"><b>Pricing</b><small>Free for individuals</small></span></a>
+      <p class="side-head">Settings</p>
+      <div class="side-setting"><span class="side-ico" aria-hidden="true">🤖</span><span class="side-txt"><b>AI status</b><small id="sideAiStatus">checking…</small></span></div>
+      <button type="button" id="sideBigText"><span class="side-ico" aria-hidden="true">A+</span><span class="side-txt"><b>Larger text</b><small>Make words bigger</small></span></button>
+      <button type="button" id="sideA11y"><span class="side-ico" aria-hidden="true">♿</span><span class="side-txt"><b>Accessibility</b><small>Text, contrast, emergency card</small></span></button>
+      <p class="side-note">🔒 On-device vision · video never leaves your phone</p>
+    </div>
+  </aside>
+
 <section class="left">
   <div class="stage" id="stage">
     <video id="v" playsinline muted></video><canvas id="c" width="640" height="480"></canvas>
@@ -74,14 +98,6 @@
 </section>
 
 <section class="right">
-  <nav class="tabs" role="tablist" aria-label="Modes">
-    <button role="tab" id="callTab" aria-controls="tab-converse" aria-selected="false" data-tab="converse">Call</button>
-    <button role="tab" id="careTab" aria-controls="tab-care" aria-selected="false" data-tab="care">1-to-1 Care</button>
-    <button role="tab" id="guideTab" aria-controls="tab-guide" aria-selected="true" data-tab="guide" class="on">Guide</button>
-    <button role="tab" id="teachTab" aria-controls="tab-teach" aria-selected="false" data-tab="teach">Teach</button>
-    <button role="tab" id="learnTab" aria-controls="tab-practice" aria-selected="false" data-tab="practice">Practice</button>
-    <button role="tab" id="coachTab" aria-controls="tab-coach" aria-selected="false" data-tab="coach">AI Coach</button>
-  </nav>
 
   <div class="pane" id="tab-guide" role="tabpanel" aria-labelledby="guideTab">
     <div class="card guide">
@@ -252,7 +268,7 @@
   <div class="lwrap">
     <header class="lhero-head">
       <div class="lbrand">
-        <span class="logo" data-icon="logo"></span>
+        <img class="brand-logo" src="/img/logo.svg" alt="" width="52" height="52">
         <div>
           <h1>Dactylo<b>Vox</b></h1>
           <p class="tagline" data-i18n="tagline"></p>
