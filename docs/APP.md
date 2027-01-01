@@ -14,10 +14,15 @@ npx cap sync android         # after every change in public/
 npx cap open android         # Android Studio: run on a device / build AAB
 ```
 
-`capacitor.config.json` is already set: `appId: com.dactylovox.app`,
-`appName: DactyloVox`, `webDir: public`. Capacitor packages are
-intentionally **not** in `package.json` yet — install them when starting
-the Android build so web deploys stay lean, then commit the lockfile.
+`capacitor.config.json` is set: `appId: com.dactylovox.app`, `appName: DactyloVox`, `webDir: public`. Capacitor 7 packages are pinned in `devDependencies`.
+
+## Install on a phone (no store needed)
+
+- **Android (Chrome):** open the live link, tap **Install app** on the banner (or ⋮ menu → Install app). Works offline after install.
+- **iPhone (Safari):** Share → **Add to Home Screen**.
+- **APK:** GitHub → Actions → **Android APK** → latest run → download `dactylovox-debug-apk`, unzip, install (allow installs from your browser/files app). Debug APK is for testing; Play Store needs a signed AAB with the owner's keystore in GitHub secrets — never commit keys.
+
+See [APP_READY.md](APP_READY.md) for the research basis and readiness checklist.
 
 ## Android permissions (android/app/src/main/AndroidManifest.xml)
 
