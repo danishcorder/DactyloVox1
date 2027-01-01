@@ -8,17 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="DactyloVox">
-<link rel="modulepreload" href="/app.js">
-<link rel="modulepreload" href="/core.mjs">
-<link rel="modulepreload" href="/room-ui.js">
-<link rel="modulepreload" href="/roomclient.mjs">
-<link rel="modulepreload" href="/strings.mjs">
-<link rel="modulepreload" href="/icons.mjs">
-<link rel="modulepreload" href="/hints.mjs">
-<link rel="modulepreload" href="/voice-ui.js">
-<link rel="modulepreload" href="/voice.mjs">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/img/icon.svg">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101830'/%3E%3Cpath d='M20 44V26m8 18V16m8 28V18m8 26V24M16 36l-2-6' stroke='%234fd1ff' stroke-width='5' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,6 +18,7 @@
 <link rel="stylesheet" href="/rooms.css">
 <link rel="stylesheet" href="/voice.css">
 </head><body data-mode="boot">
+<a class="skip-link" href="#status">Skip to main controls</a>
 <script src="/boot.js"></script>
 <div id="bootSplash" role="status" aria-label="Loading DactyloVox"><div class="boot-card"><svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0b1d3d"/><path d="M20 46V27m8 19V16m8 30V18m8 28V25M15 37l-2-7" stroke="#f5c542" stroke-width="5" stroke-linecap="round" fill="none"/></svg><b>DactyloVox</b><span>Hands in. Voice out.</span><i class="boot-bar" aria-hidden="true"></i></div></div>
 <div class="aurora" aria-hidden="true"></div>
@@ -42,6 +34,7 @@
     <span class="chip ok">On-device vision · video never leaves your phone</span>
     <span class="chip" id="fps">– ms</span>
     <button id="bigText" class="icon" aria-label="Toggle larger text" title="Larger text">A+</button>
+    <button id="a11yBtn" class="icon" aria-label="Accessibility settings and emergency card" title="Accessibility">♿</button>
   </div>
 </header>
 
@@ -637,5 +630,8 @@
 </div>
 
 <div id="toast" role="status"></div>
+<div id="speakLive" class="sr" role="status" aria-live="polite"></div>
+<script src="/install.js" defer></script>
+<script type="module" src="/appready-ui.js"></script>
 <script type="module" src="/app.js"></script>
 </body></html>

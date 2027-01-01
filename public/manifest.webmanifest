@@ -1,1 +1,84 @@
-{"background_color":"#070b16","description":"Hands in, voice out. Sign, tap, or type to be understood in English and Urdu.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"/img/icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"512x512","src":"/img/icon.svg","type":"image/svg+xml"}],"lang":"en","name":"DactyloVox","orientation":"portrait","scope":"/","short_name":"DactyloVox","start_url":"/","theme_color":"#070b16"}
+{
+  "id": "/",
+  "name": "DactyloVox \u2014 Hands in. Voice out.",
+  "short_name": "DactyloVox",
+  "description": "Sign, tap, or type to be understood in English and Urdu. Patient board, teach-your-own signs, two-phone conversation, SOS.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b16",
+  "theme_color": "#070b16",
+  "categories": [
+    "medical",
+    "utilities",
+    "education"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/img/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Patient board",
+      "short_name": "Patient",
+      "url": "/?mode=voice",
+      "icons": [
+        {
+          "src": "/img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Institutions",
+      "short_name": "Wards",
+      "url": "/institutions.html",
+      "icons": [
+        {
+          "src": "/img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pricing",
+      "short_name": "Pricing",
+      "url": "/pricing.html",
+      "icons": [
+        {
+          "src": "/img/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

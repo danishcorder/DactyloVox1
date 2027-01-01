@@ -1,11 +1,12 @@
 // DactyloVox service worker: offline app shell. Bump CACHE_VERSION on shell changes.
-const CACHE_VERSION = 'dactylovox-v5';
+const CACHE_VERSION = 'dactylovox-v4';
 const SHELL = [
   '/', '/index.html', '/privacy.html', '/pricing.html', '/institutions.html', '/manifest.webmanifest',
   '/style.css', '/rooms.css', '/voice.css',
   '/boot.js', '/app.js', '/room-ui.js', '/voice-ui.js',
   '/core.mjs', '/institution.mjs', '/institutions.js', '/hints.mjs', '/icons.mjs', '/roomclient.mjs', '/strings.mjs', '/voice.mjs',
-  '/seed.json', '/img/icon.svg', '/img/hero.svg',
+  '/seed.json', '/img/icon.svg', '/img/hero.svg', '/img/icon-192.png', '/img/icon-512.png', '/img/icon-maskable-512.png', '/img/apple-touch-icon.png',
+  '/install.js', '/appready.mjs', '/appready-ui.js', '/offline.html',
   '/vendor/qrcode-generator-1.4.4.js',
 ];
 
@@ -31,7 +32,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(fetch(e.request)
       .then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE_VERSION).then((c) => c.put(url.pathname, copy)); } return r; })
       // each page is cached under its own path, so visiting /pricing.html never replaces the app at /
-      .catch(() => caches.match(url.pathname).then((r) => r || caches.match('/'))));
+      .catch(() => caches.match(url.pathname).then((r) => r || caches.match('/offline.html'))));
     return;
   }
   // cache-first for static shell assets, refreshing in the background
