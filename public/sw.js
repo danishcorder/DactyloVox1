@@ -1,5 +1,5 @@
 // DactyloVox service worker: offline app shell. Bump CACHE_VERSION on shell changes.
-const CACHE_VERSION = 'dactylovox-v3';
+const CACHE_VERSION = 'dactylovox-v5';
 const SHELL = [
   '/', '/index.html', '/privacy.html', '/pricing.html', '/institutions.html', '/manifest.webmanifest',
   '/style.css', '/rooms.css', '/voice.css',
