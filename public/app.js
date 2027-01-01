@@ -559,11 +559,16 @@ async function fetchHealth(){
   seedReady=fetch('/seed.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
     .then(d=>{st.seed=d;st.tpl={};renderVocab()}).catch(()=>toast('Could not load starter signs'));
   renderWords();
-  const healthRes=await fetchHealth();
-  const h=healthRes||{rooms:true};
-  const c=$('#llmChip');
-  if(healthRes){c.textContent=h.llm?'Groq AI · live':'AI: offline mode (rules)';c.classList.toggle('live',!!h.llm)}
-  else{c.textContent='AI: offline mode'}
+  // The app does not wait for the server: a slow or stalled health check (weak signal, cold start) used to hold the splash
+  // for seconds. `h` starts with safe defaults and is filled in place when the answer arrives; room-ui reads it when needed.
+  const h={rooms:true};
+  fetchHealth().then(res=>{
+    const c=$('#llmChip');
+    if(!res){c.textContent='AI: offline mode';return}
+    Object.assign(h,res);
+    c.textContent=h.llm?'Groq AI · live':'AI: offline mode (rules)';c.classList.toggle('live',!!h.llm);
+    if(h.rooms===false){const r=$('#roomsBtn');if(r)r.hidden=true}
+  });
   // Two-person rooms. Hidden automatically when explicitly disabled: single-device mode keeps working.
   try{await initRooms({$,$$,st,api,speak,startListening,labels,template,toast,hooks,tidy,switchTab,stopDemo,drawHand,fitPts,video:v,
     setTrackMode,startTeach,removeCustomGesture,getCustomList,expandCarePhrase,isFaceSample,

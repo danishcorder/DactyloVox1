@@ -21,3 +21,9 @@ test("every module loaded at boot is preloaded, and every preload exists", () =>
 test("the starter signs never block the first screen", () => {
   assert.doesNotMatch(read("app.js"), /await[^;\n]*seed\.json/);
 });
+
+test("the server health check never blocks the first screen", () => {
+  const app = read("app.js");
+  assert.doesNotMatch(app, /await\s+fetchHealth\(/);
+  assert.match(app, /Object\.assign\(h,\s*res\)/, "the late answer must fill the object room-ui already holds");
+});

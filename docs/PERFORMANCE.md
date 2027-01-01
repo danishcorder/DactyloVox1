@@ -23,5 +23,15 @@ Headless Chromium, cold cache, CPU slowed 4x, 150 ms latency, 1.6 Mbps down. Med
 
 Single runs vary by a few hundred milliseconds. Re-measure on a low-end Android phone before quoting these to customers.
 
+## Health check no longer blocks start-up
+Same setup, measured in one later session (this machine varies by about 250 ms between sessions).
+
+| Time until the buttons are usable | Before | After |
+|---|---|---|
+| Normal server | 1721 ms | 1475 ms |
+| `/api/health` answers after 5 s (weak signal, stalled request) | 6659 ms | 1558 ms |
+
 ## Not done
-Start-up still waits for `/api/health`. On a slow serverless cold start the splash can stay up until `boot.js` removes it at 8 s.
+On Vercel every request, including static files, goes through `server.js` (see `vercel.json`), so a serverless cold start still
+delays the first page load. Serving `public/` from the CDN would avoid that; it needs the security headers moved into
+`vercel.json` and a deploy to verify, so it is not changed here.
