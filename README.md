@@ -72,7 +72,7 @@ Node 22 + Express 5 (`server.js`, `lib/`), vanilla JS frontend in `public/` (no 
 Without `DATABASE_URL`, rooms run in-memory (one process) — enough to test two windows locally: open the site, choose **I use signs**, copy the invite link into a private window, and it joins as the hearing person. No camera? Use **Try demo (no camera)** or tap vocabulary cards. Phones need HTTPS for camera/mic, so test those on the deployed site.
 
 ## App (PWA + Android)
-The site is an installable PWA: `public/manifest.webmanifest` + `public/sw.js` precache the app shell (never `/api/`), so the patient board and taught signs open offline. Android packaging via Capacitor is scaffolded in `capacitor.config.json`; see [docs/APP.md](docs/APP.md) for build steps, permissions, and the offline-MediaPipe / push-SOS gaps to close before Play submission.
+The site is an installable PWA (PNG icons, manifest shortcuts, Install banner on Android, Add-to-Home-Screen guidance on iPhone): open the live link on a phone and tap **Install app**. `public/sw.js` precaches the app shell (never `/api/`), so the patient board and taught signs open offline. Accessibility pack: text sizes, high contrast, night dim, speech speed, press-and-hold option, emergency card on SOS, partner card EN/UR. Android APK builds automatically on GitHub Actions (`.github/workflows/android.yml`, Capacitor); see [docs/APP.md](docs/APP.md) and [docs/APP_READY.md](docs/APP_READY.md).
 
 ## Tests
     npm test                 # unit tests, no extra deps
