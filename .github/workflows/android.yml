@@ -1,0 +1,48 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Generate PWA PNG icons
+        run: |
+          pip install --quiet pillow
+          python3 scripts/make-icons.py
+      - name: Commit generated icons if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/img/icon-192.png public/img/icon-512.png public/img/icon-maskable-512.png public/img/apple-touch-icon.png
+          if git diff --cached --quiet; then echo "icons unchanged"; else git commit -m "chore: generate PWA PNG icons [skip ci]" && git push; fi
+      - name: Install dependencies and test
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+      - name: Capacitor Android build (debug APK)
+        run: |
+          if [ ! -d android ]; then npx cap add android; fi
+          npx cap sync android
+          cd android && ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: dactylovox-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
