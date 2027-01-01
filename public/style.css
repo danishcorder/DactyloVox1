@@ -744,3 +744,10 @@ html.night-dim body{filter:brightness(.72) saturate(.85)}
 .boot-logo{width:150px;height:150px;filter:drop-shadow(0 18px 40px rgba(234,179,8,.35))}
 .boot-card b{font-size:2rem}
 .brand-logo{border-radius:12px;flex:none}
+
+/* Startup background B: sound-wave rings rippling from Logo B */
+#bootSplash{overflow:hidden;background:radial-gradient(900px 640px at 50% 42%,#10294f,#070b16 72%)}
+#bootSplash:before,#bootSplash:after{content:"";position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}
+#bootSplash:before{width:760px;height:760px;background:repeating-radial-gradient(circle,transparent 0 82px,rgba(125,211,252,.20) 82px 84px,transparent 84px 148px,rgba(245,197,66,.14) 148px 150px);-webkit-mask-image:radial-gradient(circle,#000 0 62%,transparent 72%);mask-image:radial-gradient(circle,#000 0 62%,transparent 72%)}
+#bootSplash:after{width:660px;height:660px;border:2px solid rgba(125,211,252,.09)}
+.boot-card{position:relative;z-index:2}
