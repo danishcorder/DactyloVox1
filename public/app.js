@@ -79,8 +79,20 @@ function renderMineChips(box){
     sp.append(b);return sp;
   }));
 }
+// The vocabulary cards (medoid search + glowing canvas per sign) are only drawn when they can be seen: at start-up the solo
+// screen is hidden behind the landing page, so drawing them there only delayed the first tap.
+let vocabWatch=null;
 function renderVocab(){
-  st.tpl={};const box=$('#vocab');box.innerHTML='';
+  st.tpl={};
+  renderMineChips($('#mine'));renderMineChips($('#careTaught'));
+  const box=$('#vocab');
+  if(!('IntersectionObserver' in window)||box.parentElement.getClientRects().length){vocabWatch?.disconnect();vocabWatch=null;drawVocab();return}
+  if(vocabWatch)return;
+  vocabWatch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){vocabWatch.disconnect();vocabWatch=null;drawVocab()}},{rootMargin:'300px'});
+  vocabWatch.observe(box.parentElement);
+}
+function drawVocab(){
+  const box=$('#vocab');box.innerHTML='';
   for(const l of labels()){
     const f=template(l),mine=st.user.some(s=>s.l===l),faceOnly=!f&&st.user.some(s=>isFaceSample(s)&&s.l===l),b=document.createElement('button');
     b.className='vc'+(mine?' mine':'')+(faceOnly?' face':'');b.innerHTML=`<canvas width="64" height="64"></canvas>${esc(l)}`;
@@ -93,8 +105,6 @@ function renderVocab(){
     };
     box.append(b);
   }
-  renderMineChips($('#mine'));
-  renderMineChips($('#careTaught'));
 }
 
 
